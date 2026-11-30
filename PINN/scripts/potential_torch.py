@@ -1,5 +1,9 @@
 #!/usr/bin/env python
 
+# [Nilsson] Added physical constraint to loss function in get_phi_loss_gradients
+# Imposes physical constraint orbital velocity**2 = - gravitational potential
+# As in the original code, use value p (momentum) from data sets in place of velocity  
+
 from __future__ import print_function, division
 
 import torch
@@ -67,6 +71,7 @@ def get_phi_loss_gradients(phi, params, q, p,
                            f=None, df_dq=None, df_dp=None,
                            lam=torch.Tensor([1.0]),
                            mu=torch.Tensor([0.01]),
+                           beta1=torch.Tensor([0.1]),
                            sigma_q=torch.Tensor([1.0]),
                            sigma_p=torch.Tensor([1.0]),
                            eps_w=torch.Tensor([0.1]),
@@ -92,6 +97,15 @@ def get_phi_loss_gradients(phi, params, q, p,
         lam (scalar): Constant that determines how strongly to
             penalize negative matter densities. Larger values
             translate to stronger penalties. Defaults to 1.
+        mu (scalar): Constant that determines how strongly to
+            reward positive matter densities. Larger values
+            translate to stronger rewards. Defaults to 0.01.
+        [Nilsson]
+        beta1 (scalar): Constant that determines how strongly to
+            penalize the physical constraint on the gravitational 
+            potential to be equal to the square of orbital velocity. 
+            Larger values translate to stronger penalties. Defaults 
+            to 0.1.
 
     Outputs:
         loss (tf.Tensor): Scalar tensor.
@@ -117,10 +131,19 @@ def get_phi_loss_gradients(phi, params, q, p,
     prior_neg = asinh(torch.clamp(-d2phi_dq2, 0., np.inf))
     prior_pos = asinh(torch.clamp(d2phi_dq2, 0., np.inf))
 
+    # [Nilsson] Here the physical constraint is included. Phi is the gravitational potential
+    # at point q, while p is the momenta at that point. Because phi is defined to be negative
+    # so it is zero at infinity, the negative potential should be equal to the orbital velocity
+    # at the point q squared. The parameter beta1 is introduced to weight the importance of this
+    # constraint
+    gauge_inv = torch.clamp((phi(q) + p**2).abs(),0., np.inf)**2
+
+
     loss = torch.mean(
             likelihood
             + lam*prior_neg
             + mu*prior_pos
+            + beta1*gauge_inv
     )
 
     # Gradients of loss w.r.t. NN parameters
