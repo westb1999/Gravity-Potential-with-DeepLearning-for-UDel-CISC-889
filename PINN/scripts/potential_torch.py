@@ -71,11 +71,12 @@ def get_phi_loss_gradients(phi, params, q, p,
                            f=None, df_dq=None, df_dp=None,
                            lam=torch.Tensor([1.0]),
                            mu=torch.Tensor([0.01]),
-                           beta1=torch.Tensor([0.1]),
+                           beta1=torch.Tensor([0.0]),
                            sigma_q=torch.Tensor([1.0]),
                            sigma_p=torch.Tensor([1.0]),
                            eps_w=torch.Tensor([0.1]),
-                           weight_samples=False):
+                           weight_samples=False,
+                           flux=None, w_flux=1.0):
     """
     Calculates both the loss and the gradients of the loss w.r.t. the
     given parameters.
@@ -105,7 +106,13 @@ def get_phi_loss_gradients(phi, params, q, p,
             penalize the physical constraint on the gravitational 
             potential to be equal to the square of orbital velocity. 
             Larger values translate to stronger penalties. Defaults 
-            to 0.1.
+            to 0.1. Defaults to 0 (term off): as written the term is
+            shape-incompatible with batches (phi(q) is (n,1), p**2 is
+            (n,3)) and enforces Phi = -p**2 per star, which is false for
+            a Plummer sphere (see gauss_flux/gauge_pin_check.py).
+        flux (callable or None): Gauss-law flux term, phi -> scalar
+            tensor, built with make_flux_term(). Added to the loss
+            with weight w_flux. None = off (original loss).
 
     Outputs:
         loss (tf.Tensor): Scalar tensor.
@@ -131,26 +138,47 @@ def get_phi_loss_gradients(phi, params, q, p,
     prior_neg = asinh(torch.clamp(-d2phi_dq2, 0., np.inf))
     prior_pos = asinh(torch.clamp(d2phi_dq2, 0., np.inf))
 
-    # [Nilsson] Here the physical constraint is included. Phi is the gravitational potential
-    # at point q, while p is the momenta at that point. Because phi is defined to be negative
-    # so it is zero at infinity, the negative potential should be equal to the orbital velocity
-    # at the point q squared. The parameter beta1 is introduced to weight the importance of this
-    # constraint
-    gauge_inv = torch.clamp((phi(q) + p**2).abs(),0., np.inf)**2
+    terms = likelihood + lam*prior_neg + mu*prior_pos
 
+    # [Nilsson] Physical constraint (Phi + p**2)**2, weighted by beta1.
+    # Only evaluated when beta1 != 0 (see docstring).
+    if float(beta1) != 0.:
+        gauge_inv = torch.clamp((phi(q) + p**2).abs(),0., np.inf)**2
+        terms = terms + beta1*gauge_inv
 
-    loss = torch.mean(
-            likelihood
-            + lam*prior_neg
-            + mu*prior_pos
-            + beta1*gauge_inv
-    )
+    loss = torch.mean(terms)
+
+    # Gauss-law flux term (optional): one-sided hinges on the mass
+    # enclosed by local spheres; see gauss_flux/gauss_flux.py
+    if flux is not None:
+        loss = loss + w_flux*flux(phi)
 
     # Gradients of loss w.r.t. NN parameters
     dloss_dparam = torch.autograd.grad(loss, params, grad_outputs=torch.ones_like(loss),\
                                   retain_graph=True, create_graph=True, allow_unused=True)[0]
 
     return loss, dloss_dparam
+
+
+def make_flux_term(centers, radii, **kwargs):
+    """
+    Build the `flux` argument of get_phi_loss_gradients.
+
+    centers (S,3), radii (S,K): local spheres, in the same units as phi's
+    input. kwargs go to gauss_flux.gauss_flux_loss (n_dirs, G, m_scale,
+    M_lower, M_upper, w_mono, w_pos, w_lo, w_hi). Directions are redrawn
+    every call. Usage:
+
+        flux = make_flux_term(c, r, M_lower=lo, M_upper=hi, w_mono=0, w_pos=0)
+        loss, _ = get_phi_loss_gradients(phi, params, q, p, df_dq=..., df_dp=...,
+                                         flux=flux, w_flux=1.0)
+    """
+    import os, sys
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'gauss_flux')
+    if root not in sys.path:
+        sys.path.append(root)
+    from gauss_flux import gauss_flux_loss
+    return lambda phi: gauss_flux_loss(phi, centers, radii, **kwargs)[0]
 
 
 class PhiNN(torch.nn.Module):

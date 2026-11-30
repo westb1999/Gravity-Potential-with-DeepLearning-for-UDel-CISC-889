@@ -8,7 +8,7 @@ import argparse, glob, json, sys, time, numpy as np, torch
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "gauss_flux"))
-REPO = next(p for p in [HERE.parents[1] / "deep-potential-master" / "deep-potential-master", HERE.parent / "deep-potential-master" / "deep-potential-master", HERE.parent / "deep-potential-master"] if (p / "scripts").exists())
+REPO = next(p for p in [HERE.parents[1] / "deep-potential-master" / "deep-potential-master", HERE.parent / "deep-potential-master" / "deep-potential-master", HERE.parent / "deep-potential-master", HERE.parent / "PINN"] if (p / "scripts").exists())
 sys.path.insert(0, str(REPO / "scripts"))
 import flow_torch, potential_torch
 from gauss_flux import gauss_flux_loss, enclosed_mass, asinh

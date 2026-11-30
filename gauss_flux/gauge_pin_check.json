@@ -1,0 +1,1 @@
+{"crash": "RuntimeError: The size of tensor a (1024) must match the size of tensor b (3) at non", "med_ratio": 0.4435388743877411, "frac_ok": 0.1480712890625, "argmin": {"0": -0.9999999999999996, "0.1": -0.5999999999999992, "1.0": -0.5099999999999991, "10.0": -0.4999999999999991}, "shift_argmin": 0.30000000000000027}
