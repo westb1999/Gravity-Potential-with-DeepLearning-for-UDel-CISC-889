@@ -37,15 +37,21 @@ def calc_phi_derivatives(phi_func: callable, q: Array) -> Tuple[Array, Array]:
 
 
 # ============================================================================
-# [Thanasis EDIT 1/6] Exterior positive-density penalty: helper functions.
+# [Thanasis EDIT 1/6] Exterior vacuum penalty: helper functions.
 #
-#   l_exterior = mu_ext * E_{|x| > R} [ asinh( max(lap Phi_theta(x), 0) ) ]
+#   l_exterior = mu_ext * E_{|x| > R} [ asinh( |lap Phi_theta(x)| ) ]
 #
-# lap Phi = 4 pi G rho, so lap Phi > 0 means positive mass density. This term
-# penalizes mass that the network places OUTSIDE a sphere of radius R
-# ("vacuum outside the data" prior). asinh keeps the penalty roughly linear
-# for small values and logarithmic for large ones, so outliers cannot blow up
-# the loss (same choice the authors make for the negative-density penalty).
+# lap Phi = 4 pi G rho, so any nonzero Laplacian means nonzero mass density.
+# Outside the data sphere (|x| > R) we penalize BOTH signs:
+#   - lap Phi < 0 (negative density) is unphysical everywhere; the original
+#     negative-density penalty only acts at star positions (inside R), so it
+#     does not reach this region.
+#   - lap Phi > 0 (positive density) is penalized as a "vacuum outside the
+#     data" prior (an assumption: no mass beyond R).
+# This is two-sided, unlike the proposal's max(lap Phi, 0), which left
+# negative density outside R unpenalized. asinh keeps the penalty roughly
+# linear for small values and logarithmic for large ones, so outliers cannot
+# blow up the loss (same choice the authors make for the negative-density penalty).
 #
 # Why separate points: the CBE loss is evaluated at the star positions q,
 # and almost all stars lie inside R. Applying the indicator 1[|x| > R] to the
@@ -66,10 +72,10 @@ def sample_exterior_points(key: PRNGKeyArray, n: int, r_in: float, r_out: float)
 
 
 def get_exterior_penalty(phi_model, q_ext: Array) -> Array:
-    """Mean of asinh(max(lap Phi, 0)) over the exterior points q_ext (shape (n, 3))."""
+    """Mean of asinh(|lap Phi|) over the exterior points q_ext (shape (n, 3))."""
     # Reuse the authors' derivative helper; we only need the Laplacian here
     _, d2phi_dq2_ext = jax.vmap(calc_phi_derivatives, in_axes=(None, 0))(phi_model, q_ext)
-    return jnp.mean(jnp.arcsinh(jnp.maximum(d2phi_dq2_ext, 0.0)))
+    return jnp.mean(jnp.arcsinh(jnp.abs(d2phi_dq2_ext)))
 # ======================= [END Thanasis EDIT 1/6] =============================
 
 
@@ -946,8 +952,8 @@ def get_phi_loss(
         gamma: Strength of a linear penalty on positive mass densities.
         mu: Strength of a log-like penalty on positive mass densities.
         l2: Strength of L2 weight regularization on the `phi_model`.
-        q_ext: [Thanasis] Exterior points (n_ext, 3) where positive density is penalized.
-        mu_ext: [Thanasis] Strength of the exterior positive-density penalty.
+        q_ext: [Thanasis] Exterior points (n_ext, 3) where any nonzero density is penalized.
+        mu_ext: [Thanasis] Strength of the exterior vacuum penalty (two-sided).
 
     Returns:
         A tuple (total_loss, loss_without_regularization).
