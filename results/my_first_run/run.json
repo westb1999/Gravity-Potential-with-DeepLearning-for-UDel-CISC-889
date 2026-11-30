@@ -1,0 +1,19 @@
+{
+  "seed": 42,
+  "radii_count": 64,
+  "directions": 128,
+  "rmin": 0.05,
+  "rmax": 10.0,
+  "G": 1.0,
+  "mass": 1.0,
+  "scale": 1.0,
+  "models": [
+    "analytic_sanity_check",
+    "perturbed_analytic_DEMO"
+  ],
+  "python": "3.13.3",
+  "numpy": "2.5.4",
+  "sampling": "equal weight per logarithmic radius and uniform angular direction",
+  "provenance": "independent evaluator; not original paper evaluation code",
+  "points_sha256": "c0066d3ab9e51e194d1ed57361b158bc70c2deec4b062693c07fe4f15c7a8e18"
+}

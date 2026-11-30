@@ -1,0 +1,4 @@
+numpy>=1.24,<3
+matplotlib>=3.7,<4
+# Optional: install torch separately for the PyTorch adapter.
+# Original upstream code has its own dependency requirements.
