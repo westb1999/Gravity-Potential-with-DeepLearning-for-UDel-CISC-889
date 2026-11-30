@@ -1,0 +1,13 @@
+arm,reference,metric,n_pairs,mean_diff,std_diff,seeds_better,seeds_worse
+ours,original,potential_aligned_relative_l2,10,0.0017125968212745272,0.003710506677994978,3,7
+ours,original,gradient_relative_l2,10,0.001409326057371528,0.02240360087911362,6,4
+ours,original,density_relative_l2,10,0.01734004478123591,0.02329666730013255,3,7
+ours,original,enclosed_mass_relative_l2,10,-0.0661797077630624,0.021943700974737534,10,0
+ours,original,circular_speed_relative_l2,10,-0.006218954709429595,0.006630484106377417,8,2
+ours,original,negative_density_fraction,10,0.00035400390625,0.0005129213188202123,0,7
+ours_12k,original_12k,potential_aligned_relative_l2,5,-0.0002496202540756713,0.0022420642173451464,3,2
+ours_12k,original_12k,gradient_relative_l2,5,-0.0011479906565798697,0.014909942787968384,2,3
+ours_12k,original_12k,density_relative_l2,5,0.013324908180460749,0.00969193968872912,0,5
+ours_12k,original_12k,enclosed_mass_relative_l2,5,-0.004196210577298789,0.006575959898647114,3,2
+ours_12k,original_12k,circular_speed_relative_l2,5,-7.929476051544843e-05,0.0029640521753828337,2,3
+ours_12k,original_12k,negative_density_fraction,5,0.0,0.0,0,0

@@ -1,0 +1,6 @@
+numpy>=1.24,<3
+matplotlib>=3.7,<4
+# Needed to train/evaluate the project's PhiNN models (train_models.py, project_models.py).
+torch>=2.0
+scipy>=1.10
+# Original upstream code (upstream/) has its own dependency requirements.

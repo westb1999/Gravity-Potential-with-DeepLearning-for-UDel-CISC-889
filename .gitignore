@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+.venv/
+Model_Evaluation/results/*/per_model/*.npz
+Model_Evaluation/results/*/per_model/comparison.*
+Model_Evaluation/upstream/*/
