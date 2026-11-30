@@ -4,10 +4,7 @@ try:
     import torch
 except ImportError:
     raise unittest.SkipTest("Optional PyTorch is not installed")
-from evaluate try:
-    import torch
-except ImportError:
-    raise unittest.SkipTest("Optional PyTorch is not installed")_adapter, truth
+from evaluate import torch_adapter, truth
 class TorchAdapterTests(unittest.TestCase):
     def test_derivatives_match_plummer(self):
         class Plummer(torch.nn.Module):
