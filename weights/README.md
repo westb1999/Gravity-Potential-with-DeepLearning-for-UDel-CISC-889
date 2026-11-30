@@ -48,7 +48,7 @@ Potential trained on the Gaia flow ensemble's gradients (`gaia_flows/`), 3,000 s
 | `lohi_hi1.3_..._pr0.6` | M_bar <= M_enc <= 1.3 M_bar |
 | `lohi_hi1.6_..._pr0.6` | M_bar <= M_enc <= 1.6 M_bar |
 
-`pr0.6`: sphere centres within 0.6 kpc of the Sun (300 pool; 600 in the wide-pool runs). Units: 1 kpc, 100 km/s (see `gaia/gaia_phi_defs.py`).
+`pr0.6`: the sphere pool was widened (centres within 0.6 kpc of the Sun instead of the default 0.5). Units: 1 kpc, 100 km/s (see `gaia/gaia_phi_defs.py`).
 
 ## `gaia_flows/` (16 files)
 
