@@ -67,7 +67,7 @@ The 12k-step pair shows the same pattern, with smaller gaps (enclosed mass 0.98 
 | `requirements.txt` | NumPy, Matplotlib, PyTorch, SciPy |
 | `VALIDATION.md` | Record of the original evaluator validation run |
 | `tests/` | Evaluator maths, the PyTorch adapter, and loading of the team checkpoints |
-| `upstream/gregreen/` | Upstream source checkout (commit in `upstream/gregreen_commit.txt`) |
+| `upstream/gregreen_commit.txt` | Upstream commit used; `python download_upstream.py --repo gregreen --ref $(cat upstream/gregreen_commit.txt)` recreates the (untracked) `upstream/gregreen/` checkout |
 
 Each comparison folder contains `summary.md`, `summary_by_arm.csv`, `paired_vs_original.csv`, `comparison_by_arm.png/.pdf`, `checkpoints_sha256.json` (hash of every file evaluated) and `per_model/` (the evaluator's standard outputs for every checkpoint).
 
