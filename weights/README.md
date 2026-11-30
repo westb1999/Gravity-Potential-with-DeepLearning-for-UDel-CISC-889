@@ -1,7 +1,5 @@
 # Trained weights
 
-All weights were trained by Youssef El Gharably (Gauss-law flux loss component) on SDSC Expanse (CPU). Nothing here is the group's other work: the PyTorch baseline and flows from the notebook are in `PINN/`.
-
 "Training length" is given in **optimizer steps**, because the potential networks are trained on random minibatches (1024 points per step), not by passes over the data. Epoch equivalents are in brackets: steps x 1024 / number of data points.
 
 Every potential `.pt` file is a dict with two state dicts for `PhiNN(n_dim=3, n_hidden=3, n_features=128)`: `"best"` (the checkpoint with the lowest 50-step mean stationarity loss, checked every 50 steps; unsupervised, no truth used) and `"final"` (last step).
