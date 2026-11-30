@@ -16,7 +16,8 @@ def _find_repo():
     cands = [os.environ.get("CISC889_REPO", ""),
              HERE.parent / "deep-potential-master" / "deep-potential-master",
              HERE.parent.parent / "deep-potential-master" / "deep-potential-master",
-             HERE.parent / "deep-potential-master"]
+             HERE.parent / "deep-potential-master",
+             HERE.parent / "PINN"]
     for c in cands:
         if c and (Path(c) / "scripts" / "potential_torch.py").exists():
             return Path(c)

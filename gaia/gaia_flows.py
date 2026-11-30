@@ -7,7 +7,7 @@ harmless because the stationarity equation is linear in f)."""
 import argparse, sys, time, numpy as np, torch
 from pathlib import Path
 REPO = next(p for p in [Path(__file__).resolve().parents[2] / "deep-potential-master" / "deep-potential-master", Path(__file__).resolve().parents[1] / "deep-potential-master" / "deep-potential-master",
-                        Path(__file__).resolve().parents[1] / "deep-potential-master"] if (p / "scripts").exists())
+                        Path(__file__).resolve().parents[1] / "deep-potential-master", Path(__file__).resolve().parents[1] / "PINN"] if (p / "scripts").exists())
 sys.path.insert(0, str(REPO / "scripts"))
 import flow_torch, potential_torch
 L, V = 1.0, 100.0

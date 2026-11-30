@@ -121,3 +121,29 @@ The literature value is ρ_tot ≈ 0.10 M☉/pc³. The baseline gives an enclose
 ### 6. Reproducing
 
 Toy: this folder (`make_grid_s.py`, `make_grid_n.py`, `run_experiment_s.py`, `analyze_s.py`, `analyze_n.py`, `fig_s.py`, `fig_n.py`; Slurm scripts in `sbatch/`). Gaia: `../gaia/` (`gaia_fetch.py --csv`, `gaia_flows.py`, `gaia_phi.py`, `baryon_model.py`, `cyl_diag.py`, `cone_diag.py`, `fig_gaia.py`, `fig_geom.py`). Raw cluster outputs, Gaia flows and trained potentials are not in the repo (size); per-run Gaia result JSONs are in `gaia/phi_results/` and `gaia/phi_w/`. Same content as `RESULTS.md` in this folder.
+
+## Using the flux loss in the main training code
+
+`PINN/scripts/potential_torch.py` now takes an optional flux term (off by default, so the original loss is unchanged):
+
+```python
+import potential_torch as P
+from gauss_flux import plummer_bounds              # toy bounds; Gaia uses gaia/baryon_model.py
+lo, hi = plummer_bounds(0.3, 0.2)
+flux = P.make_flux_term(centers, radii, M_lower=lo, M_upper=hi, w_mono=0, w_pos=0)   # centers (S,3), radii (S,K)
+loss, _ = P.get_phi_loss_gradients(phi, params, q, p, df_dq=dq, df_dp=dp, lam=lam, mu=mu,
+                                   flux=flux, w_flux=1.0)
+```
+
+Note: `beta1` (the `(phi + p**2)**2` term) now defaults to 0 and is skipped when 0. As committed it crashed at any batch size other than 3 and enforces a constraint that is false for a Plummer sphere; see `gauge_pin_check.py` and `figures/gauge_pin_check.png`.
+
+## Trained weights (`weights/`)
+
+| Folder | Contents | Size |
+|---|---|---|
+| `weights/gaia_phi/` | 12 Gaia potentials (baseline, lower, lohi; best and final checkpoints) | 3 MB |
+| `weights/plummer_stable/` | 300 Plummer potentials, stable grid (`expanse_pull/results_s`) | 80 MB |
+| `weights/plummer_noise/` | 560 Plummer potentials, noise grid (`expanse_pull/results_n`) | 149 MB |
+| `weights/gaia_flows/` | 16 Gaia normalizing-flow outputs (q, p, f, df/dq, df/dp at 100k stars) | 82 MB |
+
+File names encode the configuration (arm, seed, lr, noise, n_data); the matching metrics are in `gaia/phi_results/` and in the cluster result JSONs.

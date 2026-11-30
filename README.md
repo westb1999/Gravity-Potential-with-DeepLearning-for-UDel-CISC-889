@@ -2,6 +2,7 @@
 
 This is the README file for the Gravity Potential project for AI 889 at UD. 
 The current project proposal can be found here: https://docs.google.com/document/d/1j2TZJyZJMFm-9dnA9_faDacOpKsoXMpMjNPrXYIlgto/edit?usp=sharing.
+The final presentation can be found here: https://docs.google.com/presentation/d/1j4AfJTDz6TV4-Y1h_N6e-rDbTaZQu5Hj6FPoQIxWZn0/edit?usp=sharing 
 
 More updates to come.
 
