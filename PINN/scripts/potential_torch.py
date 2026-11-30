@@ -2,7 +2,13 @@
 
 # [Nilsson] Added physical constraint to loss function in get_phi_loss_gradients
 # Imposes physical constraint orbital velocity**2 = - gravitational potential
-# As in the original code, use value p (momentum) from data sets in place of velocity  
+# As in the original code, use value p (momentum) from data sets in place of velocity
+# 
+# [Avgeris] Added the exterior vacuum penalty (third boundary term of the
+# proposal). See the [Avgeris] blocks below: the helper functions after
+# make_flux_term(), and the new `exterior` / `mu_ext` arguments and loss term
+# in get_phi_loss_gradients. The term is off by default (exterior=None); 
+# turn it on with exterior=make_exterior_term(R) or exterior='auto'
 
 from __future__ import print_function, division
 
@@ -76,7 +82,8 @@ def get_phi_loss_gradients(phi, params, q, p,
                            sigma_p=torch.Tensor([1.0]),
                            eps_w=torch.Tensor([0.1]),
                            weight_samples=False,
-                           flux=None, w_flux=1.0):
+                           flux=None, w_flux=1.0,
+                           exterior=None, mu_ext=1.0):  # [Avgeris] exterior vacuum term (off by default)
     """
     Calculates both the loss and the gradients of the loss w.r.t. the
     given parameters.
@@ -113,6 +120,19 @@ def get_phi_loss_gradients(phi, params, q, p,
         flux (callable or None): Gauss-law flux term, phi -> scalar
             tensor, built with make_flux_term(). Added to the loss
             with weight w_flux. None = off (original loss).
+        [Avgeris]
+        exterior (None, callable or 'auto'): Exterior vacuum term.
+            Penalizes any nonzero mass density (|lap Phi|) outside the
+            data sphere. Added to the loss with weight mu_ext.
+            None (default) = OFF (original loss).
+            callable = ON, built with make_exterior_term() (e.g. R from
+                the full training set: exterior_radius_from_data(q_train)).
+            'auto' = ON, with the shell set from the current batch:
+                R = 99th percentile of |q|, R_max = 2R, 1024 points.
+        mu_ext (scalar): Weight of the exterior vacuum term. Defaults to 1.
+            Not yet tuned: a short test suggested 1 may be too strong
+            relative to the CBE term; sweep smaller values (e.g. 0.1,
+            0.01, 0.001).
 
     Outputs:
         loss (tf.Tensor): Scalar tensor.
@@ -153,6 +173,19 @@ def get_phi_loss_gradients(phi, params, q, p,
     if flux is not None:
         loss = loss + w_flux*flux(phi)
 
+    # [Avgeris] Exterior vacuum term (optional, off by default): penalizes
+    # nonzero density outside the data sphere, evaluated on its own
+    # collocation points (fresh points every call); see make_exterior_term()
+    # below. Added after the mean over stars, like the flux term, because it
+    # is evaluated at different points than the per-star terms.
+    # exterior='auto' builds the term here, with R taken from this batch's
+    # star positions.
+    if isinstance(exterior, str) and exterior == 'auto':
+        exterior = make_exterior_term(exterior_radius_from_data(q),
+                                      device=q.device, dtype=q.dtype)
+    if exterior is not None and float(mu_ext) != 0.:
+        loss = loss + mu_ext*exterior(phi)
+
     # Gradients of loss w.r.t. NN parameters
     dloss_dparam = torch.autograd.grad(loss, params, grad_outputs=torch.ones_like(loss),\
                                   retain_graph=True, create_graph=True, allow_unused=True)[0]
@@ -180,6 +213,90 @@ def make_flux_term(centers, radii, **kwargs):
     from gauss_flux import gauss_flux_loss
     return lambda phi: gauss_flux_loss(phi, centers, radii, **kwargs)[0]
 
+
+
+# ============================================================================
+# [Avgeris] Exterior vacuum penalty: helper functions.
+#
+#   l_exterior = mu_ext * E_{|x| > R} [ asinh( |lap Phi(x)| ) ]
+#
+# lap Phi = 4 pi G rho, so any nonzero Laplacian means nonzero mass density.
+# Outside the data sphere (|x| > R) we penalize BOTH signs:
+#   - lap Phi < 0 (negative density) is unphysical everywhere; prior_neg in
+#     get_phi_loss_gradients only acts at star positions (inside R), so it
+#     does not reach this region.
+#   - lap Phi > 0 (positive density) is penalized as a "vacuum outside the
+#     data" prior (an assumption: no mass beyond R).
+# This is two-sided, unlike the proposal's max(lap Phi, 0), which left
+# negative density outside R unpenalized. asinh damps large values so
+# outliers cannot dominate the loss (same as the other prior terms).
+#
+# Why separate points: the CBE term is evaluated at the star positions q,
+# and almost all stars lie inside R, so an indicator 1[|x| > R] on the
+# training batch would be ~0 and the term would do nothing. Instead we
+# sample collocation points in a shell R < |x| < R_max. These points need
+# only phi (no distribution function f), so they are cheap to evaluate.
+# ============================================================================
+def sample_exterior_points(n, r_in, r_out, device=None, dtype=None):
+    """
+    [Avgeris] Draws n points uniformly in volume inside the shell
+    r_in < |x| < r_out. Returns an (n, 3) tensor with requires_grad=True,
+    so laplacian() can differentiate phi at these points.
+    """
+    dtype = dtype if dtype is not None else torch.get_default_dtype()
+    # Isotropic directions: normalized 3D Gaussian samples
+    d = torch.randn(n, 3, device=device, dtype=dtype)
+    d = d / d.norm(dim=1, keepdim=True)
+    # Radii with p(r) ~ r^2 (uniform in volume), via inverse CDF
+    u = torch.rand(n, 1, device=device, dtype=dtype)
+    r = (r_in**3 + u*(r_out**3 - r_in**3))**(1./3.)
+    q_ext = r*d
+    q_ext.requires_grad_(True)
+    return q_ext
+
+
+def exterior_vacuum_loss(phi, q_ext):
+    """
+    [Avgeris] Mean of asinh(|lap Phi|) over the exterior points q_ext (n, 3).
+    Reuses laplacian() above; create_graph=True so the loss can be
+    differentiated w.r.t. the network parameters.
+    """
+    lap_phi = laplacian(q_ext, phi, create_graph=True, keep_graph=True)[0]
+    return torch.mean(asinh(lap_phi.abs()))
+
+
+def exterior_radius_from_data(q, percentile=99.):
+    """
+    [Avgeris] Inner radius R of the exterior shell, set from the data: the
+    given percentile of the stars' radii |q| (never from the true potential).
+    """
+    r = q.detach().norm(dim=1)
+    return float(torch.quantile(r, percentile/100.))
+
+
+def make_exterior_term(r_in, r_out=None, n_ext=1024, device=None, dtype=None):
+    """
+    [Avgeris] Build the `exterior` argument of get_phi_loss_gradients.
+
+    r_in: inner radius R of the shell (e.g. exterior_radius_from_data(q)),
+    r_out: outer radius R_max (default 2*r_in), n_ext: points per call, in
+    the same units as phi's input. Points are redrawn every call (i.e. every
+    training step), so over training the penalty covers the whole shell.
+    Usage:
+
+        R = exterior_radius_from_data(q_train)
+        exterior = make_exterior_term(R)
+        loss, _ = get_phi_loss_gradients(phi, params, q, p, df_dq=..., df_dp=...,
+                                         exterior=exterior, mu_ext=1.0)
+    """
+    if r_out is None:
+        r_out = 2.*r_in
+    if not r_out > r_in:
+        raise ValueError(f'r_out ({r_out}) must be larger than r_in ({r_in}).')
+    return lambda phi: exterior_vacuum_loss(
+        phi, sample_exterior_points(n_ext, r_in, r_out, device=device, dtype=dtype)
+    )
+# ======================== [END Avgeris] =====================================
 
 class PhiNN(torch.nn.Module):
     """
