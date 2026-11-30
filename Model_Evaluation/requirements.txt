@@ -1,4 +1,6 @@
 numpy>=1.24,<3
 matplotlib>=3.7,<4
-# Optional: install torch separately for the PyTorch adapter.
-# Original upstream code has its own dependency requirements.
+# Needed to train/evaluate the project's PhiNN models (train_models.py, project_models.py).
+torch>=2.0
+scipy>=1.10
+# Original upstream code (upstream/) has its own dependency requirements.

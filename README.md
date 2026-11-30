@@ -25,11 +25,11 @@ The notebook [notebook name goes here] contains the code to [explain what goes h
 ## Components
 
 - [gauss_flux/](gauss_flux/README.md): Gauss-law flux loss (Youssef El Gharably): Plummer toy and Gaia DR3 results. Gaia pipeline code is in [gaia/](gaia/).
-- [Model_Evaluation/](Model_Evaluation/README.md): common evaluator for comparing models against the analytic Plummer sphere (potential, gradient, density, enclosed mass, circular speed). Quick start:
+- [Model_Evaluation/](Model_Evaluation/README.md): scores the team's trained Plummer checkpoints (original loss vs Gauss-flux loss, all seeds) against the analytic Plummer sphere (potential, gradient, density, enclosed mass, circular speed). Results are in [Model_Evaluation/README.md#results](Model_Evaluation/README.md#results). Quick start:
 
   ```sh
   cd Model_Evaluation
   python -m pip install -r requirements.txt
-  python evaluate.py --output results/my_demo
+  python compare_models.py --output results/my_comparison
   python -m unittest discover -s tests
   ```

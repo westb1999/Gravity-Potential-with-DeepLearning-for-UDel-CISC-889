@@ -17,14 +17,8 @@ def truth(x, G=1., mass=1., scale=1.):
 
 
 def analytical(x):
+    """Exact Plummer solution; use as `--model truth=evaluate:analytical` for a zero-error reference."""
     return truth(x)
-
-
-def perturbed_demo(x):
-    # Deliberately wrong analytic model; never a trained/original model.
-    out = truth(x, mass=1.1, scale=1.15)
-    out['potential'] += 2.
-    return out
 
 
 def torch_adapter(model, G=1., batch_size=512):
@@ -160,7 +154,7 @@ def evaluate(models, output, seed=42, radii_count=64, directions=128, rmin=.05, 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--model', action='append', help='NAME=module:callable; repeat for comparisons')
+    p.add_argument('--model', action='append', help='NAME=module:callable; repeat for comparisons (default: original_notebook, original, ours)')
     p.add_argument('--output', default='results/run')
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--radii', type=int, default=64)
@@ -177,8 +171,13 @@ def main():
         if name in models: p.error('Duplicate model name')
         models[name] = getattr(importlib.import_module(module),attr)
     if not models:
-        if (a.G,a.mass,a.scale) != (1.,1.,1.): p.error('Demo uses unit Plummer parameters')
-        models = {'analytic_sanity_check': analytical, 'perturbed_analytic_DEMO': perturbed_demo}
+        # Default: the project's models (see project_models.py). Seed 0 of each retrained arm;
+        # use compare_models.py for the full multi-seed comparison.
+        if (a.G,a.mass,a.scale) != (1.,1.,1.): p.error('Project models were trained on the unit Plummer sphere')
+        import project_models
+        models = {'original_notebook': project_models.original_notebook,
+                  'original': project_models.original,
+                  'ours': project_models.ours}
     evaluate(models,a.output,a.seed,a.radii,a.directions,a.rmin,a.rmax,a.G,a.mass,a.scale)
     print(f'Results saved to {a.output}')
 
