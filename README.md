@@ -13,6 +13,7 @@ First, we updated the loss function by introducing more terms.
 
 ## Repository Structure
 PINN: Contains
+ESA Query: Contains code to pull data from the ESA Archive and the comparison of the our model and the existing model.
 
 ## Instructions for Reproduction
 The notebook [notebook name goes here] contains the code to [explain what goes here.] This notebook [creates a plummer sphere model to test the updated loss function against the original]
