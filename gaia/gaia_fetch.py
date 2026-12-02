@@ -5,7 +5,9 @@ v_sun=(12.9,245.6,7.78) km/s). Output gaia_6d.npz: q (N,3), p (N,3), G.
 Selection (this IS the selection function): RVS radial velocity present, RUWE<1.4, parallax_over_error>10, d<dmax."""
 import argparse, io, numpy as np, pandas as pd, requests
 ap = argparse.ArgumentParser(); ap.add_argument("--dmax", type=float, default=1.0); ap.add_argument("--limit", type=int, default=400000)
-ap.add_argument("--rmax", type=int, default=1800000000); ap.add_argument("--csv", default=None, help="skip the download and convert a CSV exported from the Gaia archive"); ap.add_argument("--out", default="gaia_6d.npz"); a = ap.parse_args()
+ap.add_argument("--release", choices=["dr3", "dr4"], default="dr3", help="release for the TAP download (--csv ignores it)"); ap.add_argument("--rmax", type=int, default=None); ap.add_argument("--csv", default=None, help="skip the download and convert a CSV exported from the Gaia archive"); ap.add_argument("--out", default="gaia_6d.npz"); a = ap.parse_args()
+TABLE = {'dr3': 'gaiadr3.gaia_source', 'dr4': 'gaiadr4.gaia_source'}[a.release]
+a.rmax = a.rmax or {'dr3': 1800000000, 'dr4': 2000000000}[a.release]
 if a.csv:
     t = pd.read_csv(a.csv); print("rows:", len(t))
 else:
@@ -18,7 +20,7 @@ else:
     def tile(i):
         cf = f'tiles/t{i:03d}.csv'
         if os.path.exists(cf): return pd.read_csv(cf)
-        adql = f"""SELECT TOP {PER} ra, dec, parallax, pmra, pmdec, radial_velocity, phot_g_mean_mag FROM gaiadr3.gaia_source
+        adql = f"""SELECT TOP {PER} ra, dec, parallax, pmra, pmdec, radial_velocity, phot_g_mean_mag FROM {TABLE}
     WHERE source_id >= {i*WIDTH} AND source_id < {(i+1)*WIDTH} AND random_index < {a.rmax} AND radial_velocity IS NOT NULL
     AND ruwe < 1.4 AND parallax_over_error > 10 AND parallax > {1.0/a.dmax}"""
         for attempt in range(4):

@@ -38,7 +38,7 @@ Command line (same defaults; flags override for one run)
   python cone_random_sample.py --l 0 --b 90 --radius 15 --dmax 1 --n 50000 --seed 3
   python cone_random_sample.py --print-only
 """
-import argparse, hashlib, json
+import argparse, hashlib, json, os
 from pathlib import Path
 import numpy as np
 
@@ -57,7 +57,14 @@ SEED = 0                   # 0 = Gaia random_index order; other values give diff
 # ===================================================================================================
 
 TAP_URL = 'https://gaia.ari.uni-heidelberg.de/tap'
-N_GAIA_DR3 = 1811709771            # rows in gaiadr3.gaia_source; random_index runs over 0..N-1
+# Gaia release to query: environment variable GAIA_RELEASE = 'dr3' or 'dr4' (default dr4).
+# N = rows in the table; random_index runs over 0..N-1 (checked against the archive: DR3 in 2026-11, DR4 on 2026-12-02).
+# Never mix releases in one training set: the same star is in both with different measurements.
+RELEASES = {'dr3': ('gaiadr3.gaia_source', 1811709771), 'dr4': ('gaiadr4.gaia_source', 2000033276)}
+GAIA_RELEASE = os.environ.get('GAIA_RELEASE', 'dr4').lower()
+if GAIA_RELEASE not in RELEASES:
+    raise SystemExit(f'GAIA_RELEASE must be one of {list(RELEASES)}, got {GAIA_RELEASE!r}')
+GAIA_TABLE, N_GAIA = RELEASES[GAIA_RELEASE]
 COLS = 'source_id, ra, dec, l, b, parallax, pmra, pmdec, radial_velocity, phot_g_mean_mag, bp_rp, ruwe'
 # training scaling, identical to gaia/gaia_flows.py and gaia/gaia_phi.py
 L_SCALE, V_SCALE = 1.0, 100.0
@@ -83,13 +90,13 @@ def cone_center_icrs(frame=CONE_FRAME, lon=CONE_LON, lat=CONE_LAT):
 
 
 def seed_offset(seed):
-    return 0 if not seed else int(np.random.default_rng(seed).integers(1, N_GAIA_DR3))
+    return 0 if not seed else int(np.random.default_rng(seed).integers(1, N_GAIA))
 
 
 def build_query(ra, dec, radius, n, seed=0, dmax=None, require_rv=True, ruwe_max=1.4, poe_min=10.0,
                 gmag_max=None, after=None):
     """ADQL for the TOP n stars of the cone in seeded random order, continuing past key `after` if given."""
-    key = f"MOD(random_index + {seed_offset(seed)}, {N_GAIA_DR3})"
+    key = f"MOD(random_index + {seed_offset(seed)}, {N_GAIA})"
     where = [f"1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {ra:.6f}, {dec:.6f}, {radius}))",
              f"parallax_over_error > {poe_min}", f"ruwe < {ruwe_max}"]
     if require_rv:
@@ -100,7 +107,7 @@ def build_query(ra, dec, radius, n, seed=0, dmax=None, require_rv=True, ruwe_max
         where.append(f"phot_g_mean_mag < {gmag_max}")
     if after is not None:
         where.append(f"{key} > {int(after)}")
-    return (f"SELECT TOP {n} {COLS}, {key} AS rkey\nFROM gaiadr3.gaia_source\nWHERE "
+    return (f"SELECT TOP {n} {COLS}, {key} AS rkey\nFROM {GAIA_TABLE}\nWHERE "
             + "\n  AND ".join(where) + f"\nORDER BY rkey")
 
 
