@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt
 ap = argparse.ArgumentParser()
 ap.add_argument("--a", required=True); ap.add_argument("--a-data", required=True); ap.add_argument("--a-label", default="A")
 ap.add_argument("--b", required=True); ap.add_argument("--b-data", required=True); ap.add_argument("--b-label", default="B")
+ap.add_argument("--no-samples", action="store_true", help="skip figure 1 (use when both sets are trained on the same stars)")
 ap.add_argument("--out", default="figures"); ap.add_argument("--tag", default="dr3_vs_dr4_30ep")
 args = ap.parse_args()
 out = Path(args.out); out.mkdir(exist_ok=True)
@@ -74,19 +75,20 @@ plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.rig
 A, B = args.a_label, args.b_label
 
 # ---- Figure 1: the two training samples
-fig, ax = plt.subplots(1, 4, figsize=(15, 3.4))
-C = np.array([-8.122, 0.0, 0.0208])
-for lab in (A, B):
-    dz = data[lab]; q, p = dz["q"], dz["p"]; c = COL[lab]
-    w = np.ones(len(q)) / len(q)
-    ax[0].hist(np.linalg.norm(q - C, axis=1), bins=50, range=(0, 1.0), weights=w, histtype="step", color=c, lw=1.6, label=f"{lab} (N={len(q):,})")
-    ax[1].hist(dz["G"], bins=50, range=(5, 17.5), weights=w, histtype="step", color=c, lw=1.6)
-    ax[2].hist(p[:, 1], bins=60, range=(100, 340), weights=w, histtype="step", color=c, lw=1.6)
-    ax[3].hist(q[:, 2] * 1000, bins=60, range=(-1000, 1000), weights=w, histtype="step", color=c, lw=1.6)
-ax[0].set_xlabel("distance from the Sun [kpc]"); ax[1].set_xlabel("G [mag]"); ax[2].set_xlabel("v_y (rotation direction) [km/s]"); ax[3].set_xlabel("z above the plane [pc]")
-ax[0].set_ylabel("fraction of stars"); ax[0].legend(frameon=False)
-fig.suptitle("Training samples: same cuts (RV present, RUWE<1.4, parallax S/N>10, d<1 kpc); DR4 has more stars", y=1.02)
-fig.tight_layout(); fig.savefig(out / f"{args.tag}_1_samples.png", bbox_inches="tight"); plt.close(fig)
+if not args.no_samples:
+    fig, ax = plt.subplots(1, 4, figsize=(15, 3.4))
+    C = np.array([-8.122, 0.0, 0.0208])
+    for lab in (A, B):
+        dz = data[lab]; q, p = dz["q"], dz["p"]; c = COL[lab]
+        w = np.ones(len(q)) / len(q)
+        ax[0].hist(np.linalg.norm(q - C, axis=1), bins=50, range=(0, 1.0), weights=w, histtype="step", color=c, lw=1.6, label=f"{lab} (N={len(q):,})")
+        ax[1].hist(dz["G"], bins=50, range=(5, 17.5), weights=w, histtype="step", color=c, lw=1.6)
+        ax[2].hist(p[:, 1], bins=60, range=(100, 340), weights=w, histtype="step", color=c, lw=1.6)
+        ax[3].hist(q[:, 2] * 1000, bins=60, range=(-1000, 1000), weights=w, histtype="step", color=c, lw=1.6)
+    ax[0].set_xlabel("distance from the Sun [kpc]"); ax[1].set_xlabel("G [mag]"); ax[2].set_xlabel("v_y (rotation direction) [km/s]"); ax[3].set_xlabel("z above the plane [pc]")
+    ax[0].set_ylabel("fraction of stars"); ax[0].legend(frameon=False)
+    fig.suptitle("Training samples: same cuts (RV present, RUWE<1.4, parallax S/N>10, d<1 kpc)", y=1.02)
+    fig.tight_layout(); fig.savefig(out / f"{args.tag}_1_samples.png", bbox_inches="tight"); plt.close(fig)
 
 # ---- Figure 2: training loss
 fig, ax = plt.subplots(1, 3, figsize=(14, 3.8))

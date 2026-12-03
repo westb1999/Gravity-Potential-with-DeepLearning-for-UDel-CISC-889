@@ -81,7 +81,26 @@ What it shows:
 4. **One difference larger than the seed scatter:** `monopos` Σ(<1 kpc) is 69 ± 3 on DR4 vs 33 ± 11 on DR3. The cause is not understood and this is a single configuration.
 5. **Wide pool (`pool-rmax 0.6`)**: DR4 `lohi` runs are noisier (Σ 30 ± 17 and 36 ± 14 vs 15 ± 5 and 22 ± 5 on DR3). Only 3 seeds each.
 
+## Epoch sweep: 30 vs 60 epochs (90 and 120 cancelled)
+
+Same data, seeds and recipe, 16 flows each (`compare_flows_dr3_dr4.py ... --no-samples`; figures `figures/dr4_30ep_vs_60ep_*.png`, numbers in `figures/dr4_30ep_vs_60ep.json`).
+
+| | 30 epochs | 60 epochs |
+|---|---|---|
+| final training loss (mean ± sd over 16 flows) | 7.554 ± 0.025 | 7.559 ± 0.020 |
+| flow-to-flow scatter, ∂f/∂q / ∂f/∂p | 0.428 / 0.457 | 0.421 / 0.448 |
+| pairwise correlation, ∂f/∂q / ∂f/∂p | 0.845 / 0.827 | 0.849 / 0.832 |
+| ensemble S/N, ∂f/∂x | 4.2 | 4.2 |
+
+Doubling the training changed nothing measurable: the loss flattens by about epoch 30 (the 60-epoch curve is identical to the 30-epoch one for
+the first 30 epochs because the seeds are the same, then stays at 7.56), and the scatter between flows stays at about 0.43. So the flow-to-flow
+noise is not under-training; it is intrinsic to a single flow's density estimate, and averaging the 16 flows is what reduces it.
+The planned 90- and 120-epoch batches were cancelled on that basis (not run to completion; no result for them).
+
+![loss](figures/dr4_30ep_vs_60ep_2_loss.png)
+![agreement](figures/dr4_30ep_vs_60ep_3_flow_agreement.png)
+
 ## Not done yet
 
-- The 60 / 90 / 120-epoch flows (in progress on Expanse) and the potential fits on them: do more epochs reduce the flow-to-flow scatter, and does that change Φ?
+- Potential fits on the 60-epoch flows (the 30-epoch flows are the working set; the 60-epoch ones can be used with `FLOWS=flows_dr4_e60` in `run_gaia_phi_sweep.sbatch`).
 - Whether the DR4-vs-DR3 differences in the sample (fainter, slightly farther, larger velocity dispersion) matter for the fits.
