@@ -72,7 +72,7 @@ Then rerun the cylinder and cone diagnostics (`cyl_diag.py`, `cone_diag.py`) on 
 
 ## Epoch sweep (flow training length)
 
-`gauss_flux/sbatch/submit_dr4_sweep.sh` submits four 16-flow batches on `gaia_dr4_6d.npz` at 30, 60, 90 and 120 epochs,
-writing `flows_dr4_e30`, `flows_dr4_e60`, `flows_dr4_e90`, `flows_dr4_e120`. Flow ids 0-15 (hence seeds) are the same in every batch,
+`gauss_flux/sbatch/submit_dr4_sweep.sh` submits the 60, 90 and 120-epoch 16-flow batches on `gaia_dr4_6d.npz` (the 30-epoch batch was submitted by hand into `flows_dr4`),
+writing `flows_dr4_e60`, `flows_dr4_e90`, `flows_dr4_e120`. Flow ids 0-15 (hence seeds) are the same in every batch,
 so the epoch count is the only difference. Compare the flow-to-flow scatter of df/dq, df/dp (DR3 at 30 epochs: about 60% of the mean gradient)
 and the final loss. Time limits are estimates from a local timing (about 500 s per epoch on 791,581 stars, 1 thread), not Expanse measurements.
