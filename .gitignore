@@ -4,3 +4,7 @@ __pycache__/
 Model_Evaluation/results/*/per_model/*.npz
 Model_Evaluation/results/*/per_model/comparison.*
 Model_Evaluation/upstream/*/
+*.pyc
+
+# Local re-runs of the Model_Evaluation quick start (canonical results are in results/project_comparison*)
+Model_Evaluation/results/my_comparison*/
