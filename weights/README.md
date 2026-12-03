@@ -13,6 +13,7 @@ Every potential `.pt` file is a dict with two state dicts for `PhiNN(n_dim=3, n_
 | `gaia_phi/` | 12 | 3,000 steps | about 100,000 Gaia stars (flow outputs) |
 | `gaia_flows/` | 16 flows | 30 epochs each (about 16,100 steps) | 549,189 Gaia stars |
 | `gaia_flows_dr4/` | 16 flows | 30 epochs each (23,220 steps) | 791,581 Gaia DR4 stars |
+| `gaia_flows_dr4_e60/` | 16 flows | 60 epochs each (46,440 steps) | 791,581 Gaia DR4 stars |
 | `gaia_phi_dr4/` | 30 | 3,000 steps | about 100,000 Gaia DR4 stars (flow outputs from `gaia_flows_dr4/`) |
 
 ## `plummer_stable/` (300 runs)
@@ -57,6 +58,10 @@ One normalizing flow per file (16-unit flow, batch 1024), each trained for 30 ep
 ## `gaia_flows_dr4/` (16 files)
 
 Same recipe as `gaia_flows/` (16-unit flow, batch 1024, seeds 0-15, 30 epochs = 23,220 steps), trained on Expanse on 791,581 Gaia **DR4** stars (`gaiadr4.gaia_source`, RV present, RUWE < 1.4, parallax S/N > 10, parallax > 1 mas, `random_index < 100,000,000`; see `gaia/DR4_DATA.md`). Same file layout as `gaia_flows/`. Never mix these with the DR3 flows or stars: the same star has different measurements in the two releases. Comparison with DR3: `gaia/DR4_RESULTS.md`.
+
+## `gaia_flows_dr4_e60/` (16 files)
+
+Identical to `gaia_flows_dr4/` (same data, seeds 0-15, same recipe) except trained for 60 epochs (46,440 steps). The loss and the flow-to-flow scatter are the same as at 30 epochs (`gaia/DR4_RESULTS.md`), so 60 epochs gives no benefit; kept for comparison. The planned 90 and 120-epoch flows were cancelled.
 
 ## `gaia_phi_dr4/` (30 files)
 
