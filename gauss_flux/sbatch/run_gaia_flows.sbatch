@@ -18,7 +18,9 @@
 set -euo pipefail
 ROOT=/expanse/lustre/projects/del126/yelgharably/CISC889
 CONDA_ENV="${CONDA_ENV:-chgnet}"
-cd "$ROOT/gaia"; mkdir -p flows
+cd "$ROOT/gaia"
+DATA="${DATA:-gaia_6d.npz}"; OUTDIR="${OUTDIR:-flows}"   # DR4: sbatch --export=ALL,DATA=gaia_dr4_6d.npz,OUTDIR=flows_dr4 ...
+mkdir -p "$OUTDIR"
 THREADS="${SLURM_CPUS_PER_TASK}"
 export MKL_NUM_THREADS=$THREADS OMP_NUM_THREADS=$THREADS OPENBLAS_NUM_THREADS=$THREADS \
        NUMEXPR_NUM_THREADS=$THREADS VECLIB_MAXIMUM_THREADS=$THREADS
@@ -38,5 +40,5 @@ python3 -c "import numpy, scipy, matplotlib, torch; print('env ok: torch', torch
     || { echo "FATAL: env '$CONDA_ENV' lacks numpy/scipy/matplotlib/torch -- see sbatch/ENV_SETUP.md" >&2; exit 1; }
 
 echo "flow ${SLURM_ARRAY_TASK_ID} host=$(hostname) $(date)"
-python3 -u gaia_flows.py --flow-id "${SLURM_ARRAY_TASK_ID}" --epochs "${EPOCHS:-30}" --units "${UNITS:-16}" --outdir flows
+python3 -u gaia_flows.py --flow-id "${SLURM_ARRAY_TASK_ID}" --epochs "${EPOCHS:-30}" --units "${UNITS:-16}" --data "$DATA" --outdir "$OUTDIR"
 echo "finished $(date)"
