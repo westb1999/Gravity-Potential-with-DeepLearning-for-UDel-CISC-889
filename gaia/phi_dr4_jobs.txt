@@ -1,0 +1,30 @@
+--arm baseline --seed 0
+--arm monopos --seed 0
+--arm lower --w 0.1 --seed 0
+--arm lower --w 0.3 --seed 0
+--arm lower --w 1 --seed 0
+--arm lohi --hi-scale 1.3 --seed 0
+--arm lohi --hi-scale 1.3 --pool-rmax 0.6 --n-pool 600 --seed 0
+--arm lohi --hi-scale 1.6 --seed 0
+--arm lohi --hi-scale 1.6 --pool-rmax 0.6 --n-pool 600 --seed 0
+--arm lower --w 0.3 --pool-rmax 0.6 --n-pool 600 --seed 0
+--arm baseline --seed 1
+--arm monopos --seed 1
+--arm lower --w 0.1 --seed 1
+--arm lower --w 0.3 --seed 1
+--arm lower --w 1 --seed 1
+--arm lohi --hi-scale 1.3 --seed 1
+--arm lohi --hi-scale 1.3 --pool-rmax 0.6 --n-pool 600 --seed 1
+--arm lohi --hi-scale 1.6 --seed 1
+--arm lohi --hi-scale 1.6 --pool-rmax 0.6 --n-pool 600 --seed 1
+--arm lower --w 0.3 --pool-rmax 0.6 --n-pool 600 --seed 1
+--arm baseline --seed 2
+--arm monopos --seed 2
+--arm lower --w 0.1 --seed 2
+--arm lower --w 0.3 --seed 2
+--arm lower --w 1 --seed 2
+--arm lohi --hi-scale 1.3 --seed 2
+--arm lohi --hi-scale 1.3 --pool-rmax 0.6 --n-pool 600 --seed 2
+--arm lohi --hi-scale 1.6 --seed 2
+--arm lohi --hi-scale 1.6 --pool-rmax 0.6 --n-pool 600 --seed 2
+--arm lower --w 0.3 --pool-rmax 0.6 --n-pool 600 --seed 2

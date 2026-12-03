@@ -51,8 +51,37 @@ All 16 DR4 flows finished with 100% finite gradients.
 ![agreement](figures/dr3_vs_dr4_30ep_3_flow_agreement.png)
 ![snr](figures/dr3_vs_dr4_30ep_4_ensemble_SN.png)
 
+## Potential fits: DR3 flows vs DR4 flows
+
+Same recipe on both (`gaia_phi.py`, 3,000 steps, lr 3e-3, seeds 0-2, best checkpoint by the stationarity loss), 10 configurations x 3 seeds
+each. DR3 results: `phi_results/`; DR4 results: `phi_dr4/` (metrics) and `weights/gaia_phi_dr4/` (30 trained networks). Script: `compare_phi_dr3_dr4.py`;
+numbers in `figures/phi_dr3_vs_dr4.json`. Default pool (centres within 0.5 kpc of the Sun), mean ± sd over 3 seeds:
+
+| config | ρ_sun DR3 | ρ_sun DR4 | Σ(<1 kpc) DR3 | Σ(<1 kpc) DR4 |
+|---|---|---|---|---|
+| baseline | 0.029 ± 0.004 | 0.031 ± 0.004 | 10.8 ± 2.1 | 20.7 ± 8.8 |
+| monopos | 0.042 ± 0.006 | 0.053 ± 0.006 | 32.6 ± 10.9 | 69.3 ± 3.4 |
+| lower w=0.1 | 0.117 ± 0.009 | 0.113 ± 0.010 | 101.7 ± 22.8 | 112.1 ± 3.9 |
+| lower w=0.3 | 0.122 ± 0.014 | 0.124 ± 0.006 | 114.2 ± 6.1 | 117.0 ± 10.4 |
+| lower w=1 | 0.119 ± 0.005 | 0.116 ± 0.001 | 106.9 ± 7.9 | 113.9 ± 14.1 |
+| lohi ≤1.3·M_bar | 0.097 ± 0.002 | 0.101 ± 0.001 | 12.2 ± 4.8 | 16.1 ± 3.4 |
+| lohi ≤1.6·M_bar | 0.106 ± 0.002 | 0.109 ± 0.006 | 21.5 ± 3.4 | 22.9 ± 1.2 |
+
+Units: ρ in M☉/pc³ (literature about 0.10), Σ in M☉/pc² (literature about 70). Wide-pool variants are in the JSON.
+
+![density](figures/phi_dr3_vs_dr4_1_density.png)
+![enclosed mass](figures/phi_dr3_vs_dr4_2_enclosed_mass.png)
+
+What it shows:
+
+1. **DR4 reproduces the DR3 result; it does not improve it.** The baseline still gives ρ about 0.03 (a third of the literature value) and M_enc/M_bar of 0.3-0.6,
+   i.e. less mass than the baryons alone. Adding the flux loss brings ρ to 0.10-0.13 in both releases.
+2. **The `lohi` arm lands on the literature density in both** (DR4: 0.101 and 0.109 for caps of 1.3 and 1.6 M_bar).
+3. **The surface-density problem is unchanged.** `lower` overshoots Σ(<1 kpc) (about 110 vs 70) and `lohi` undershoots it (16-23). Neither release fixes this.
+4. **One difference larger than the seed scatter:** `monopos` Σ(<1 kpc) is 69 ± 3 on DR4 vs 33 ± 11 on DR3. The cause is not understood and this is a single configuration.
+5. **Wide pool (`pool-rmax 0.6`)**: DR4 `lohi` runs are noisier (Σ 30 ± 17 and 36 ± 14 vs 15 ± 5 and 22 ± 5 on DR3). Only 3 seeds each.
+
 ## Not done yet
 
-- The potential fits (`gaia_phi.py`: baseline / lower / lohi) on the DR4 flows, i.e. the actual DR3-vs-DR4 comparison of Φ and the
-  flux-loss arms. That is the comparison the group cares about; this page only compares the flows.
-- The 60 / 90 / 120-epoch flows (in progress on Expanse).
+- The 60 / 90 / 120-epoch flows (in progress on Expanse) and the potential fits on them: do more epochs reduce the flow-to-flow scatter, and does that change Φ?
+- Whether the DR4-vs-DR3 differences in the sample (fainter, slightly farther, larger velocity dispersion) matter for the fits.

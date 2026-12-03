@@ -13,6 +13,7 @@ Every potential `.pt` file is a dict with two state dicts for `PhiNN(n_dim=3, n_
 | `gaia_phi/` | 12 | 3,000 steps | about 100,000 Gaia stars (flow outputs) |
 | `gaia_flows/` | 16 flows | 30 epochs each (about 16,100 steps) | 549,189 Gaia stars |
 | `gaia_flows_dr4/` | 16 flows | 30 epochs each (23,220 steps) | 791,581 Gaia DR4 stars |
+| `gaia_phi_dr4/` | 30 | 3,000 steps | about 100,000 Gaia DR4 stars (flow outputs from `gaia_flows_dr4/`) |
 
 ## `plummer_stable/` (300 runs)
 
@@ -56,6 +57,10 @@ One normalizing flow per file (16-unit flow, batch 1024), each trained for 30 ep
 ## `gaia_flows_dr4/` (16 files)
 
 Same recipe as `gaia_flows/` (16-unit flow, batch 1024, seeds 0-15, 30 epochs = 23,220 steps), trained on Expanse on 791,581 Gaia **DR4** stars (`gaiadr4.gaia_source`, RV present, RUWE < 1.4, parallax S/N > 10, parallax > 1 mas, `random_index < 100,000,000`; see `gaia/DR4_DATA.md`). Same file layout as `gaia_flows/`. Never mix these with the DR3 flows or stars: the same star has different measurements in the two releases. Comparison with DR3: `gaia/DR4_RESULTS.md`.
+
+## `gaia_phi_dr4/` (30 files)
+
+Same as `gaia_phi/` but trained on the DR4 flow gradients: 3,000 steps of 1,024 points, lr 3e-3, seeds 0, 1, 2. Ten configurations x 3 seeds (baseline, monopos, lower w=0.1/0.3/1, lohi capped at 1.3 and 1.6 x M_bar, each with the default sphere pool; plus lower w=0.3 and both lohi on the wide pool `pr0.6`). Each file is a dict `{best, final}` for `PhiNN(3, 3, 128)`; per-run metrics are in `gaia/phi_dr4/`.
 
 ## Caveats
 
