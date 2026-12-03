@@ -14,6 +14,7 @@ Every potential `.pt` file is a dict with two state dicts for `PhiNN(n_dim=3, n_
 | `gaia_flows/` | 16 flows | 30 epochs each (about 16,100 steps) | 549,189 Gaia stars |
 | `gaia_flows_dr4/` | 16 flows | 30 epochs each (23,220 steps) | 791,581 Gaia DR4 stars |
 | `gaia_flows_dr4_e60/` | 16 flows | 60 epochs each (46,440 steps) | 791,581 Gaia DR4 stars |
+| `gaia_phi_dr4_sweep/` | 72 | 3,000 to 12,000 steps (30 to 120 epochs) | about 100,000 Gaia DR4 stars; old vs new loss, 3 seeds, 30- and 60-epoch flows |
 | `gaia_phi_dr4/` | 30 | 3,000 steps | about 100,000 Gaia DR4 stars (flow outputs from `gaia_flows_dr4/`) |
 
 ## `plummer_stable/` (300 runs)
@@ -62,6 +63,10 @@ Same recipe as `gaia_flows/` (16-unit flow, batch 1024, seeds 0-15, 30 epochs = 
 ## `gaia_flows_dr4_e60/` (16 files)
 
 Identical to `gaia_flows_dr4/` (same data, seeds 0-15, same recipe) except trained for 60 epochs (46,440 steps). The loss and the flow-to-flow scatter are the same as at 30 epochs (`gaia/DR4_RESULTS.md`), so 60 epochs gives no benefit; kept for comparison. The planned 90 and 120-epoch flows were cancelled.
+
+## `gaia_phi_dr4_sweep/` (72 files)
+
+Old-vs-new potential sweep (`gauss_flux/sbatch/run_gaia_phi_sweep.sbatch`): `flows30/` trained on the 30-epoch DR4 flows, `flows60/` on the 60-epoch flows. Per folder: 3 models (old = `baseline`; new = `lohi` ≤1.3 or ≤1.6 x M_bar with `_ext1_pin1`) x training length `st3000/6000/9000/12000` (= 30/60/90/120 epochs at 100 steps per epoch) x seeds 0-2. Same file format as `gaia_phi_dr4/`; metrics in `gaia/phi_sweep/` and `gaia/phi_sweep_e60/`. Results: `gaia/DR4_RESULTS.md`.
 
 ## `gaia_phi_dr4/` (30 files)
 

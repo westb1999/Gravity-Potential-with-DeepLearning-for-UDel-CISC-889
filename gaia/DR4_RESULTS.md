@@ -74,12 +74,56 @@ Units: ρ in M☉/pc³ (literature about 0.10), Σ in M☉/pc² (literature abou
 
 What it shows:
 
-1. **DR4 reproduces the DR3 result; it does not improve it.** The baseline still gives ρ about 0.03 (a third of the literature value) and M_enc/M_bar of 0.3-0.6,
+1. **DR4 reproduces the DR3 result; it does not improve it.** At 30 epochs the baseline still gives ρ about 0.03 (a third of the literature value; it improves with longer training, see the length sweep below) and M_enc/M_bar of 0.3-0.6,
    i.e. less mass than the baryons alone. Adding the flux loss brings ρ to 0.10-0.13 in both releases.
 2. **The `lohi` arm lands on the literature density in both** (DR4: 0.101 and 0.109 for caps of 1.3 and 1.6 M_bar).
 3. **The surface-density problem is unchanged.** `lower` overshoots Σ(<1 kpc) (about 110 vs 70) and `lohi` undershoots it (16-23). Neither release fixes this.
 4. **One difference larger than the seed scatter:** `monopos` Σ(<1 kpc) is 69 ± 3 on DR4 vs 33 ± 11 on DR3. The cause is not understood and this is a single configuration.
 5. **Wide pool (`pool-rmax 0.6`)**: DR4 `lohi` runs are noisier (Σ 30 ± 17 and 36 ± 14 vs 15 ± 5 and 22 ± 5 on DR3). Only 3 seeds each.
+
+## Old vs new loss, 30 to 120 epochs of potential training
+
+`gaia_phi.py`, 3 seeds per cell, run on Expanse (`run_gaia_phi_sweep.sbatch`), once on the 30-epoch flows (`phi_sweep/`) and once on the 60-epoch flows
+(`phi_sweep_e60/`); weights in `weights/gaia_phi_dr4_sweep/`. **old** = the original Deep Potential loss only (stationarity + negative-density penalty).
+**new** = Gauss-law flux (`lohi`, M_enc ≤ 1.3 or 1.6 × M_bar) + exterior vacuum penalty (weight 1) + mean gauge pin (weight 1, reference 0).
+epochs = steps / 100 (Φ sees about 100k stars; 100 steps of batch 1024 per epoch). Script `compare_phi_sweep.py`, numbers in `figures/phi_sweep_old_vs_new.json`.
+"best" = checkpoint with the lowest 50-step mean stationarity loss, "final" = last step. 30-epoch flows, mean ± sd over 3 seeds:
+
+| model | epochs | ρ_sun best | Σ(<1 kpc) best | ρ_sun final | Σ(<1 kpc) final |
+|---|---|---|---|---|---|
+| old | 30 | 0.039 ± 0.015 | 38 ± 27 | 0.064 ± 0.004 | 82 ± 6 |
+| old | 60 | 0.060 ± 0.024 | 72 ± 41 | 0.079 ± 0.006 | 106 ± 4 |
+| old | 90 | 0.064 ± 0.026 | 80 ± 46 | 0.091 ± 0.010 | 114 ± 1 |
+| old | 120 | 0.080 ± 0.003 | 114 ± 2 | 0.081 ± 0.005 | 121 ± 9 |
+| new ≤1.3·M_bar | 30 | 0.105 ± 0.006 | 7.7 ± 3.0 | 0.114 ± 0.004 | 8.9 ± 0.7 |
+| new ≤1.3·M_bar | 120 | 0.113 ± 0.008 | 8.6 ± 3.5 | 0.122 ± 0.002 | 12.8 ± 0.9 |
+| new ≤1.6·M_bar | 30 | 0.118 ± 0.013 | 14.6 ± 1.2 | 0.119 ± 0.004 | 13.6 ± 1.2 |
+| new ≤1.6·M_bar | 120 | 0.123 ± 0.003 | 13.9 ± 0.7 | 0.142 ± 0.001 | 17.1 ± 0.6 |
+
+Literature: ρ ≈ 0.10 M☉/pc³, Σ(<1 kpc) ≈ 70 M☉/pc². Full table (all lengths, both flow sets, both checkpoints) is in the JSON; the 60-epoch flows give the same picture within seed scatter.
+
+![physical](figures/phi_sweep_old_vs_new_1_physical.png)
+![final checkpoint](figures/phi_sweep_old_vs_new_2_physical_final.png)
+![loss and seeds](figures/phi_sweep_old_vs_new_3_loss_and_seeds.png)
+
+What it shows:
+
+1. **The old model's local density was partly a training-length effect.** At 30 epochs it gives ρ ≈ 0.04, but it keeps improving: ρ ≈ 0.08 by 120 epochs
+   (within about 20% of the literature value), with its stationarity loss still falling (0.551 → 0.547 at 120 epochs). It has not clearly converged by 120 epochs.
+   The earlier statement that the baseline gives about a third of the literature density holds at 30 epochs only.
+2. **The old model is much less consistent.** Its seed scatter is large at short lengths (ρ sd 0.015-0.026, Σ sd 27-46) and its best checkpoint jumps between seeds.
+   The new model is tight from 30 epochs (ρ sd 0.003-0.013).
+3. **The new model gets a physical enclosed mass immediately.** M_enc/M_bar ≥ 1.09 at 0.1 kpc and ≥ 1.1 at every radius from 30 epochs. The old model is below 1
+   at 0.1 kpc even at 120 epochs (0.82), i.e. less mass than the baryons alone.
+4. **The new model's ρ is 5-25% above the literature value** (0.105-0.123 at the best checkpoint; the ≤1.6 cap at the final checkpoint drifts up to 0.142 by 120 epochs),
+   while the old model approaches it from below. At 120 epochs both are of similar accuracy in ρ; the difference is speed and consistency, not the final density.
+5. **Σ(<1 kpc) is wrong for both, in opposite directions:** the old model overshoots (114-131 vs 70) and the new one undershoots badly (8-17).
+   Adding the exterior penalty and the pin made the new model's Σ lower than the flux loss alone (flux only at 30 epochs: 16 and 23; with both: 8 and 15).
+   We have not tested why (a plausible cause is that the exterior vacuum penalty suppresses mass beyond R and thins the vertical column).
+6. **Checkpoint rule caveat.** For the new model the "best" checkpoint is the same at 60, 90 and 120 epochs for every seed: it is reached before step 6,000 and never beaten
+   by the noisy 50-step loss afterwards, so the best-checkpoint numbers are flat beyond 60 epochs by construction. The final-checkpoint numbers still change (e.g. ρ 0.119 → 0.142 for the ≤1.6 cap).
+   The stationarity loss the old model reaches (0.547) is slightly lower than the new model's (0.549): the constraints cost a little fit to the flow gradients.
+7. **The two flow sets (30 and 60 epochs) give the same results** within seed scatter, as expected from `Epoch sweep: 30 vs 60 epochs` below.
 
 ## Epoch sweep: 30 vs 60 epochs (90 and 120 cancelled)
 
