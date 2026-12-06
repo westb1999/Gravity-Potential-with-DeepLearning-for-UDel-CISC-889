@@ -24,9 +24,13 @@ ap.add_argument("--steps", type=int, default=3000); ap.add_argument("--lr", type
 ap.add_argument("--hi-scale", type=float, default=1.3, help="lohi arm: M_upper = hi_scale * M_bar (a PRIOR: local dark matter is a small fraction)")
 ap.add_argument("--pool-rmax", type=float, default=0.5, help="sphere centres are stars within this distance of the Sun [kpc]")
 ap.add_argument("--w", type=float, default=1.0, help="flux weight"); ap.add_argument("--bar-scale", type=float, default=1.0)
+ap.add_argument("--ext", type=float, default=0.0, help="exterior vacuum penalty weight (Avgeris term: mean asinh|lap Phi| on a shell R..2R outside the data; 0 = off)")
+ap.add_argument("--ext-n", type=int, default=1024, help="shell points per step")
+ap.add_argument("--pin", type=float, default=0.0, help="gauge-pin weight: beta*(mean over the sphere |q|=R of Phi - pin_ref)^2, fixes only the additive constant (0 = off)")
+ap.add_argument("--pin-ref", type=float, default=0.0); ap.add_argument("--pin-n", type=int, default=256)
 ap.add_argument("--flows", default="flows"); ap.add_argument("--outdir", default="phi_results"); ap.add_argument("--n-pool", type=int, default=300)
 a = ap.parse_args()
-Path(a.outdir).mkdir(exist_ok=True); tag = f"{a.arm}{('_hi%g' % a.hi_scale) if a.arm == 'lohi' else ''}_bs{a.bar_scale:g}_w{a.w:g}_lr{a.lr:g}_st{a.steps}{('_pr%g' % a.pool_rmax) if a.pool_rmax != 0.5 else ''}_seed{a.seed}"
+Path(a.outdir).mkdir(exist_ok=True); tag = f"{a.arm}{('_hi%g' % a.hi_scale) if a.arm == 'lohi' else ''}_bs{a.bar_scale:g}_w{a.w:g}_lr{a.lr:g}_st{a.steps}{('_pr%g' % a.pool_rmax) if a.pool_rmax != 0.5 else ''}{('_ext%g' % a.ext) if a.ext else ''}{('_pin%g' % a.pin) if a.pin else ''}_seed{a.seed}"
 if (Path(a.outdir) / f"{tag}.json").exists(): raise SystemExit("exists")
 torch.manual_seed(a.seed); np.random.seed(a.seed); torch.set_num_threads(1)
 
@@ -47,6 +51,19 @@ cen = q[pick]; rad = torch.tensor(RADII, dtype=torch.float32)[None].expand(len(p
 Mb = torch.tensor(baryon_model.M_bar(cen.numpy() + C, rad.numpy(), a.bar_scale), dtype=torch.float32)
 print("pool", len(pick), "median M_bar per radius", Mb.median(0).values.tolist(), flush=True)
 
+# R = 99th percentile of the stars' radii (set from the data only); exterior shell R..2R; pin sphere |q| = R
+Rdat = float(torch.quantile(q.norm(dim=1), 0.99)); print("R (99th pct of |q|)", Rdat, flush=True)
+
+def ext_loss():
+    d = torch.randn(a.ext_n, 3); d = d / d.norm(dim=1, keepdim=True)
+    r = (Rdat ** 3 + torch.rand(a.ext_n, 1) * ((2 * Rdat) ** 3 - Rdat ** 3)) ** (1. / 3.)
+    _, lap = potential_torch.calc_phi_derivatives(phi, (r * d).requires_grad_(True))
+    return torch.mean(asinh(lap.abs()))
+
+def pin_loss():
+    d = torch.randn(a.pin_n, 3); d = d / d.norm(dim=1, keepdim=True)
+    return (phi(Rdat * d).mean() - a.pin_ref) ** 2
+
 def stat(qb, pb, dqb, dpb, lam=2.0):
     qb = qb.detach().clone().requires_grad_(True)
     g, lap = potential_torch.calc_phi_derivatives(phi, qb)
@@ -62,7 +79,8 @@ for i in range(a.steps):
         if a.arm == "lower": lf, _, _ = gauss_flux_loss(phi, cen[j], rad[j], M_lower=Mb[j], w_mono=0.0, w_pos=0.0, **kw)
         elif a.arm == "lohi": lf, _, _ = gauss_flux_loss(phi, cen[j], rad[j], M_lower=Mb[j], M_upper=a.hi_scale * Mb[j], w_mono=0.0, w_pos=0.0, **kw)
         else: lf, _, _ = gauss_flux_loss(phi, cen[j], rad[j], **kw)
-    (ls + a.w * lf).backward(); opt.step(); hist.append(float(ls))
+    le = ext_loss() if a.ext else torch.zeros(()); lp = pin_loss() if a.pin else torch.zeros(())
+    (ls + a.w * lf + a.ext * le + a.pin * lp).backward(); opt.step(); hist.append(float(ls))
     if (i + 1) % 10 == 0:
         for g in opt.param_groups: g["lr"] = a.lr * 0.9992 ** ((i + 1) // 10)
     if (i + 1) % 50 == 0:
@@ -85,6 +103,8 @@ def evaluate(state):
         gz = torch.autograd.grad(phi(zp).sum(), zp)[0][:, 2]
         ks.append(float((gz[0] - gz[1]) / 2) * V ** 2 / L / (2 * np.pi * GK) / 1e6)       # Sigma(<z) [Msun/pc^2] from Kz=2 pi G Sigma
     out.update(Sigma_z0p5=ks[0], Sigma_z1p0=ks[1])
+    dd = torch.randn(512, 3); dd = dd / dd.norm(dim=1, keepdim=True)
+    out.update(phi_shell_mean=float(phi(Rdat * dd).mean()), phi_sun=float(phi(sun).mean()))      # additive constant of the fitted Phi (arbitrary unless pinned)
     return out
 final = {k: v.clone() for k, v in phi.state_dict().items()}
 res = dict(tag=tag, cfg=vars(a), best_stat=best, final=evaluate(final), best=evaluate(bs) if bs else None, wall_s=time.time() - t0)
