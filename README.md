@@ -271,3 +271,5 @@ python compare_phi_sweep.py --a phi_sweep --b phi_sweep_e60 --out figures   # ne
 ```
 
 The full sweep ran on Expanse with [gauss_flux/sbatch/run_gaia_phi_sweep.sbatch](gauss_flux/sbatch/run_gaia_phi_sweep.sbatch). Its 72 trained potentials are in [weights/gaia_phi_dr4_sweep/](weights/README.md), and the 60-epoch flows are in `weights/gaia_flows_dr4_e60/`.
+
+
