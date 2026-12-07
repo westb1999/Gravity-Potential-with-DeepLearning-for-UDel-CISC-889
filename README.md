@@ -1,4 +1,4 @@
-# Gravity-Potential-with-DeepLearning-for-UDel-CISC-889
+ # Gravity-Potential-with-DeepLearning-for-UDel-CISC-889
 
 This is the README for the Gravity Potential project for CISC 889 (Advanced AI) at the University of Delaware.
 
@@ -34,10 +34,10 @@ We study whether physical constraints improve recovery of gravitational potentia
 
 **Data.**
 
-- *Simulated:* a Plummer sphere (G = M = a = 1), sampled from its distribution function ([PINN/scripts/toy_systems.py](PINN/scripts/toy_systems.py)). The analytic potential, density, enclosed mass and circular speed are known, so errors can be measured exactly.
-- *Real:* Gaia DR3 stars within 1 kpc of the Sun that have a radial velocity, RUWE < 1.4 and parallax S/N > 10 (549,189 stars). We later added the same selection from Gaia DR4 (791,581 stars), which goes beyond the proposal.
+- *Simulated:* a Plummer sphere ($G = M = a = 1$), sampled from its distribution function ([PINN/scripts/toy_systems.py](PINN/scripts/toy_systems.py)). The analytic potential, density, enclosed mass and circular speed are known, so errors can be measured exactly.
+- *Real:* Gaia DR3 stars within 1 kpc of the Sun that have a radial velocity, RUWE < 1.4 and parallax $S/N > 10$ (549,189 stars). We later added the same selection from Gaia DR4 (791,581 stars), which goes beyond the proposal.
 
-**Governing equation.** The collisionless Boltzmann equation for a stationary system, ∂f/∂t = Σᵢ (∂Φ/∂qᵢ · ∂f/∂pᵢ − pᵢ · ∂f/∂qᵢ) = 0, together with Poisson's equation, ∇²Φ = 4πGρ ≥ 0.
+**Governing equation.** The collisionless Boltzmann equation for a stationary system, $\partial f/\partial t = \sum_i (\partial\Phi/\partial q_i \cdot \partial f/\partial p_i - p_i \cdot \partial f/\partial q_i)=0$ ∂f/∂t = Σᵢ (∂Φ/∂qᵢ · ∂f/∂pᵢ − pᵢ · ∂f/∂qᵢ) = 0, together with Poisson's equation, ∇²Φ = 4πGρ ≥ 0.
 
 **Baseline.** The baseline is the original Deep Potential loss (Green et al. 2023), trained with the same data, seeds and schedule as our constrained losses. All comparisons are paired by seed.
 
