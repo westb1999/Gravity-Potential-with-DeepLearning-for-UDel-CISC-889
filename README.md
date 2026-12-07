@@ -20,6 +20,10 @@ This is the README for the Gravity Potential project for CISC 889 (Advanced AI) 
 
 ## Problem
 
+We want to understand, with a few sample points, the gravitational potential of the Milky Way, which can tell us about the distribution of dark matter within our own galaxy and reveal information about past mergers with other galaxies. The European Space Agency’s Gaia survey has recorded the positions and velocities of billions of stars within our galaxy, creating a map of our Milky Way. We want to recover the Milky Way's gravitational potential profile using position and velocity data. The paper “Deep Potential: Recovering the gravitational potential from a snapshot of phase space” (Green et al. 2023) describes a method to do so using an ensemble of normalizing flows to convert the data into a continuous distribution and a feed-forward neural network to solve for the gravitational potential by finding a potential that stabilizes under the collisionless Boltzmann equation. That paper tests the method on the simulated gravitational potential of a Plummer sphere.
+
+We hope to improve on the original model by introducing additional boundary conditions and applying it to a selection of Gaia survey data. The Gaia survey is a European Space Agency mission focused on measuring the positions of stars within our galaxy as precisely as possible. This level of precision opens up a new understanding of the dynamics of our own galaxy.
+
 We study whether physical constraints improve recovery of gravitational potential from a snapshot of stellar positions and velocities. The potential traces the Milky Way's mass distribution, including dark matter. Deep Potential (Green et al. 2023) fits normalizing flows to phase-space data, then trains a neural potential whose distribution is approximately stationary under the collisionless Boltzmann equation. We compare the original and constrained losses on a simulated Plummer sphere, then apply the method to local Gaia samples. Gaia has no known ground-truth potential, so its results are assessed with physical diagnostics rather than synthetic error scores.
 
 **Research questions (from the proposal).**
@@ -31,11 +35,7 @@ We study whether physical constraints improve recovery of gravitational potentia
 **Data.**
 
 - *Simulated:* a Plummer sphere (G = M = a = 1), sampled from its distribution function ([PINN/scripts/toy_systems.py](PINN/scripts/toy_systems.py)). The analytic potential, density, enclosed mass and circular speed are known, so errors can be measured exactly.
-- *Real:* Gaia DR3 and DR4 stars within 1 kpc of the Sun that have a radial velocity, RUWE < 1.4 and parallax S/N > 10 (549,189 stars). We later added the same selection from Gaia DR4 (791,581 stars), which goes beyond the proposal.
-## Problem
-We want to understand, with a few sample points, the gravitational potential of the Milky Way, which can tell us about the distribution of dark matter within our own galaxy and reveal information about past mergers with other galaxies. The European Space Agency’s Gaia survey has recorded the positions of velocities of billions of stars within our galaxy, creating a map of our Milky Way. We want to recover the Milky Way's gravitational potential profile using position and velocity data. The paper “Deep Potential: Recovering the gravitational potential from a snapshot of phase space” (Green et al. 2023) describes a method to do so using an ensemble of normalizing flows to convert the data into a continuous distribution and a feed-forward neural network to solve for the gravitational potential by finding a potential that stabilizes under the collisionless Boltzmann equation. In this paper, we tested the model on the simulated gravitational potential of a Plummer sphere. 
-
-We hope to improve on the original model by introducing additional boundary conditions and applying it to a selection of Gaia survey data. The Gaia survey is a European Space Agency mission focused on measuring the positions of stars within our galaxy as precisely as possible. This level of precision opens up a new understanding of the dynamics of our own galaxy.
+- *Real:* Gaia DR3 stars within 1 kpc of the Sun that have a radial velocity, RUWE < 1.4 and parallax S/N > 10 (549,189 stars). We later added the same selection from Gaia DR4 (791,581 stars), which goes beyond the proposal.
 
 **Governing equation.** The collisionless Boltzmann equation for a stationary system, ∂f/∂t = Σᵢ (∂Φ/∂qᵢ · ∂f/∂pᵢ − pᵢ · ∂f/∂qᵢ) = 0, together with Poisson's equation, ∇²Φ = 4πGρ ≥ 0.
 
@@ -72,6 +72,23 @@ The implementation and evaluation differ from parts of the proposal:
 - **Gaia comparison.** The proposal's stretch goal compares the Gaia potential with the traditional models of Bobylev et al. (2026). That comparison was not done. Instead, the repository checks Gaia potentials against a baryon model ([gaia/baryon_model.py](gaia/baryon_model.py)) and literature values for the local density (ρ ≈ 0.10 M☉/pc³) and the surface density within 1 kpc (Σ ≈ 70 M☉/pc²). The code has no direct comparison with Bobylev et al. or with Kalda & Green (2025), the Deep Potential application to Gaia.
 - **Plummer baseline.** The proposal compares our Plummer results with those of Green et al. (2023). We retrained the original loss ourselves, with the same data and seeds, and did not reuse the paper's reported numbers. At the repository's default learning rate (5e-2), about 90% of original-loss runs collapsed to a zero-mass potential, and so did the committed notebook checkpoint. All reported baselines therefore use the stable setting (lr 3e-3, best checkpoint), so that the flux loss is not compared against a broken baseline ([gauss_flux/README.md §2.1](gauss_flux/README.md)).
 - **Data and scope.** Gaia DR4 data and the DR3-vs-DR4 comparison were added beyond the proposal.
+
+## Results and Discussion
+
+![Plummer sphere: original vs Gauss-flux loss](Model_Evaluation/results/project_comparison/comparison_by_arm.png)
+> **Fig 1:** True vs recovered Plummer sphere (0.05 ≤ r ≤ 10). Lines are the median over seeds, and bands show the min–max range. Panels: top row, gauge-aligned potential, circular speed (rotation curve) and density; bottom row, relative enclosed-mass error, relative potential error, and relative L2 error per arm. The original loss (blue) and the Gauss-flux loss (orange) are trained for 3k steps (solid) and 12k steps (dotted); the dashed black line is the analytic truth. Inside the data both fits match the truth. Beyond r ≈ 3, the original loss keeps the rotation curve flat and overshoots M(<r) by up to about 270%, while the flux loss stays much closer. The grey dashed line is the committed notebook checkpoint, which collapsed to a zero-mass potential. Made by `Model_Evaluation/compare_models.py`.
+
+![Plummer, stable baseline: paired differences vs baseline](gauss_flux/figures/stable_paired.png)
+> **Fig 2:** Clean Plummer data with a stable baseline (300 runs, 10 seeds per cell). The plot shows the change in potential RMS error relative to the original loss, by learning rate, for three flux variants: `geom` (non-decreasing and positive mass), `lower` (mass ≥ lower bound) and `lohi` (lower and upper bounds). Error bars are 95% bootstrap confidence intervals, and points below zero mean the flux loss is better. On clean data the flux loss mostly does not help. Only `lohi` at lr = 3e-3 is clearly better. Made by `gauss_flux/fig_s.py`.
+
+![Plummer under gradient noise: paired differences vs baseline](gauss_flux/figures/noise_paired.png)
+> **Fig 3:** The same comparison with noise σ added to the flow gradients (560 runs, 10 seeds, lr = 3e-3). Left: change in potential RMS error. Right: change in enclosed-mass error. Below zero means the flux loss is better. As the noise grows, `lohi` and `lower` reduce both errors, which makes the flux loss most useful in the noisy-gradient regime that Gaia flows are in. Made by `gauss_flux/fig_n.py`.
+
+![Gaia DR3: local density and enclosed mass relative to baryons, by arm](gauss_flux/figures/gaia_physical.png)
+> **Fig 4:** Gaia DR3 potentials (3 seeds per arm). Left: enclosed mass relative to the baryon model in spheres around the Sun (≥ 1 is physical). Middle: local density at the Sun (literature ≈ 0.10 M☉/pc³). Right: surface density within 1 kpc (literature ≈ 70 M☉/pc²). The original loss (baseline) recovers less mass than the baryons alone and about a third of the literature density. The flux arms with a baryonic lower bound bring the density to 0.10–0.12, but no arm gets Σ(<1 kpc) right. Made by `gaia/fig_gaia.py`.
+
+![Gaia DR4: old vs new loss across training length](gaia/figures/phi_sweep_old_vs_new_1_physical.png)
+> **Fig 5:** Gaia DR4, old (original) loss vs new loss (Gauss flux `lohi` + exterior penalty + gauge pin), for 30 to 120 epochs of potential training. Values are mean ± sd over 3 seeds; solid lines use the 30-epoch flows and dashed lines the 60-epoch flows. The new loss reaches a physical enclosed mass and a local density near the literature value from 30 epochs, with small seed scatter. The old loss approaches that density only with longer training. Both miss Σ(<1 kpc), in opposite directions. Made by `gaia/compare_phi_sweep.py`.
 
 ### Main results
 
@@ -114,7 +131,7 @@ The new loss reaches a local density near the literature value from 30 epochs, w
 | Code repository | This repository |
 | Loss plots | [gauss_flux/figures/fig1_loss.png](gauss_flux/figures/fig1_loss.png), [PINN/notebooks/loss.png](PINN/notebooks/loss.png), [gaia/figures/phi_sweep_old_vs_new_3_loss_and_seeds.png](gaia/figures/phi_sweep_old_vs_new_3_loss_and_seeds.png) |
 | True vs recovered Plummer potential | [Model_Evaluation/results/project_comparison/comparison_by_arm.png](Model_Evaluation/results/project_comparison/comparison_by_arm.png), [PINN/notebooks/phi_rho.png](PINN/notebooks/phi_rho.png) |
-| Rotation curve (circular speed vs radius) | [Model_Evaluation/results/project_comparison/comparison_by_arm.png](Model_Evaluation/results/project_comparison/comparison_by_arm.png) (lower-left panel) |
+| Rotation curve (circular speed vs radius) | Fig 1, top-middle panel ([comparison_by_arm.png](Model_Evaluation/results/project_comparison/comparison_by_arm.png)) |
 | Enclosed mass and ablation across seeds | [gauss_flux/figures/fig2_enclosed_mass.png](gauss_flux/figures/fig2_enclosed_mass.png), [gauss_flux/figures/fig3_robustness.png](gauss_flux/figures/fig3_robustness.png), [Table 1](gauss_flux/figures/table1_ablation.md) |
 | Bonus: Milky Way potential from Gaia | [gauss_flux/figures/gaia_physical.png](gauss_flux/figures/gaia_physical.png), [gaia/figures/phi_sweep_old_vs_new_1_physical.png](gaia/figures/phi_sweep_old_vs_new_1_physical.png). These are compared with a baryon model and literature values, not with traditional potential models (see above). |
 
@@ -122,27 +139,47 @@ The new loss reaches a local density near the literature value from 30 epochs, w
 
 | Path | Contents | Docs |
 |---|---|---|
-| [PINN/](PINN/) | PyTorch Deep Potential (from tingyuansen/deep-potential) with our loss terms added | — |
+| [PINN/](PINN/) | PyTorch Deep Potential (from tingyuansen/deep-potential) with our loss terms added. Includes our updated potential-recovery model at [PINN/scripts/potential_torch.py](PINN/scripts/potential_torch.py), plus the scripts for making the flows and for the potential network under `scripts/`. `notebooks/` holds the Plummer sphere example from the original Green et al. (2023) work and images of the generated plots | — |
 | [PINN/scripts/potential_torch.py](PINN/scripts/potential_torch.py) | `PhiNN` potential network and the loss (`get_phi_loss_gradients`) with the flux, gauge and exterior-vacuum terms | in-file docstrings |
 | [PINN/scripts/flow_torch.py](PINN/scripts/flow_torch.py) | Normalizing flows for the distribution function | — |
 | [PINN/scripts/toy_systems.py](PINN/scripts/toy_systems.py) | Plummer sphere (density, potential, distribution-function sampling) | — |
 | [PINN/scripts/make_ensemble_normalizing_flow_plummer.py](PINN/scripts/make_ensemble_normalizing_flow_plummer.py) | Trains a flow ensemble on Plummer samples | — |
 | [PINN/notebooks/plummer_sphere_example.ipynb](PINN/notebooks/plummer_sphere_example.ipynb) | Original-loss walkthrough: Plummer mock data, flow ensemble, potential fit; writes `plummer_sphere_phi.pth` and the figures beside it | — |
 | [PINN/plummer_flow/](PINN/plummer_flow/) | 4 pretrained Plummer flows used by the notebook and the toy experiments | — |
-| [gauss_flux/](gauss_flux/) | Gauss-law flux loss, Plummer experiment grids (stable and noise), analysis and figures, Slurm scripts | [README](gauss_flux/README.md), [RESULTS](gauss_flux/RESULTS.md), [Table 1](gauss_flux/figures/table1_ablation.md) |
+| [gauss_flux/](gauss_flux/) | Gauss-law flux loss (Youssef El Gharably): Plummer toy and Gaia DR3 results, Plummer experiment grids (stable and noise), analysis and figures, Slurm scripts | [README](gauss_flux/README.md), [RESULTS](gauss_flux/RESULTS.md), [Table 1](gauss_flux/figures/table1_ablation.md) |
 | [gauss_flux/sbatch/](gauss_flux/sbatch/) | Expanse (SDSC) Slurm jobs for the grids and the Gaia flows | [ENV_SETUP](gauss_flux/sbatch/ENV_SETUP.md) |
-| [gaia/](gaia/) | Gaia pipeline: download, flows, potentials (with `--ext`/`--pin` switches), baryon model, cylinder and cone diagnostics, DR3 vs DR4 comparison, old-vs-new loss sweep | [DR4_DATA](gaia/DR4_DATA.md), [DR4_RESULTS](gaia/DR4_RESULTS.md) |
-| [ESAQuery/](ESAQuery/) | Gaia archive queries: basic ADQL example, random cone samples for training, physical tests of a Gaia-trained potential | Usage is in the scripts' docstrings |
-| [exterior_positive_reward/](exterior_positive_reward/) | JAX/Equinox version of the potential with the exterior vacuum penalty (needs `jax`, `equinox`, `e3nn_jax`, `optax`, and a `utils` module that is not in this repo) | — |
-| [Model_Evaluation/](Model_Evaluation/) | Independent evaluator: scores trained Plummer checkpoints against the analytic Plummer sphere | [README](Model_Evaluation/README.md), [VALIDATION](Model_Evaluation/VALIDATION.md) |
-| [weights/](weights/) | All trained models: Plummer potentials (`plummer_stable/`, `plummer_noise/`), Gaia DR3 and DR4 flows (30 and 60 epochs) and potentials, including the DR4 old-vs-new sweep | [README](weights/README.md) |
+| [gaia/](gaia/) | Gaia pipeline code to retrieve the Gaia DR3 and DR4 data selections and recover the gravitational potential with our model: download, flows, potentials (with `--ext`/`--pin` switches), baryon model, cylinder and cone diagnostics, DR3 vs DR4 comparison, old-vs-new loss sweep | [DR4_DATA](gaia/DR4_DATA.md), [DR4_RESULTS](gaia/DR4_RESULTS.md) |
+| [ESAQuery/](ESAQuery/) | Code and instructions for pulling data from the ESA Gaia Archive: basic ADQL example, random cone samples for training, physical tests of a Gaia-trained potential | Usage is in the scripts' docstrings |
+| [exterior_positive_reward/](exterior_positive_reward/) | The potential script updated to include just the exterior positive reward loss (a JAX/Equinox version with the exterior vacuum penalty; needs `jax`, `equinox`, `e3nn_jax`, `optax`, and a `utils` module that is not in this repo) | — |
+| [Model_Evaluation/](Model_Evaluation/) | Independent evaluator: scores the team's trained Plummer checkpoints (original loss vs Gauss-flux loss, all seeds) against the analytic Plummer sphere (potential, gradient, density, enclosed mass, circular speed). Results: [Model_Evaluation/README.md#results](Model_Evaluation/README.md#results) | [README](Model_Evaluation/README.md), [VALIDATION](Model_Evaluation/VALIDATION.md) |
+| [weights/](weights/) | All trained models, including the weights for the Gaia DR4 potential recovery: Plummer potentials (`plummer_stable/`, `plummer_noise/`), Gaia DR3 and DR4 flows (30 and 60 epochs) and potentials, including the DR4 old-vs-new sweep | [README](weights/README.md) |
 | [PROJECT_PROPOSAL.md](PROJECT_PROPOSAL.md) | Text copy of the project proposal | — |
 
 ## Instructions for Reproduction
 
+### Quick start
+
+#### To reproduce the toy model from Green et al. 2023 and run our model
+The notebook at [PINN/notebooks/plummer_sphere_example.ipynb](PINN/notebooks/plummer_sphere_example.ipynb) generates a Plummer sphere model and tests how well the potential network recovers it, using the original loss. All scripts needed for this notebook are in [PINN/](PINN/). To train with our added loss terms, see step 2 below.
+
+#### To reproduce the model evaluations
+The model evaluation code is in the folder [Model_Evaluation/](Model_Evaluation/). To reproduce the model evaluation we presented, use the following quick start:
+  ```sh
+  cd Model_Evaluation
+  python -m pip install -r requirements.txt
+  python compare_models.py --output results/my_comparison
+  python -m unittest discover -s tests
+  ```
+This reproduces Figure 1 and the Plummer metric table under [Main results](#main-results), using the committed checkpoints in `weights/plummer_stable/`. Figures 2 and 3 come from the Gauss-flux grids (`gauss_flux/fig_s.py` and `gauss_flux/fig_n.py`; see step 2).
+
+#### To reproduce the gravitational potential recovered from Gaia DR4 data
+The folder [gaia/](gaia/) includes the scripts to download the Gaia selection (`gaia_fetch.py`; for DR4, follow [gaia/DR4_DATA.md](gaia/DR4_DATA.md)), train the flow ensemble (`gaia_flows.py`), fit the potential with the original or constrained loss (`gaia_phi.py`), and run the diagnostics and figures (`cyl_diag.py`, `cone_diag.py`, `fig_gaia.py`, `compare_phi_dr3_dr4.py`, `compare_phi_sweep.py`). The trained flows and potentials are in [weights/](weights/README.md), so the figures can be remade without retraining. This reproduces Figure 4 (`fig_gaia.py`, DR3) and Figure 5 (`compare_phi_sweep.py`, DR4). The full commands are in steps 4 and 5.
+
+### Detailed steps
+
 Run all commands from the repository root unless a step says `cd`. Steps 1–3 run on a laptop CPU. Steps 4–5 need a GPU/CPU cluster for the flows (the team used Expanse).
 
-### 0. Environment
+#### 0. Environment
 
 ```sh
 python -m venv .venv
@@ -152,7 +189,7 @@ python -m pip install pandas requests jupyter                # Gaia download and
 python -m pip install astroquery                             # ESAQuery only
 ```
 
-### 1. Original model on the Plummer sphere (baseline)
+#### 1. Original model on the Plummer sphere (baseline)
 
 [PINN/notebooks/plummer_sphere_example.ipynb](PINN/notebooks/plummer_sphere_example.ipynb) reproduces the original Deep Potential on a Plummer sphere: it draws mock stars, trains a flow ensemble (4 flows here; the paper used 960), fits `PhiNN` with the original loss (λ = 2), and saves `plummer_sphere_phi.pth` and the plots in `PINN/notebooks/`.
 
@@ -161,7 +198,7 @@ cd PINN/notebooks
 jupyter notebook plummer_sphere_example.ipynb
 ```
 
-### 2. Train the original and modified losses on the Plummer sphere
+#### 2. Train the original and modified losses on the Plummer sphere
 
 The Gauss-flux experiments train many potentials with the same seeds, with and without the flux term. The 300 trained models are already in [weights/plummer_stable/](weights/README.md), so you can skip to step 3.
 
@@ -195,7 +232,7 @@ loss, _ = P.get_phi_loss_gradients(phi, params, q, p, df_dq=dq, df_dp=dp,
                                    exterior=ext, mu_ext=1.0)
 ```
 
-### 3. Evaluate against the analytic Plummer sphere
+#### 3. Evaluate against the analytic Plummer sphere
 
 ```sh
 cd Model_Evaluation
@@ -206,7 +243,7 @@ python compare_models.py --rmax 3 --output results/my_inner        # data-suppor
 
 The output folder must not exist yet. The committed results are in `results/project_comparison/` and `results/project_comparison_inner_r3/`. To evaluate new checkpoints (for example, ones trained with the exterior vacuum penalty), add them as a group in [Model_Evaluation/project_models.py](Model_Evaluation/project_models.py); see [Model_Evaluation/README.md](Model_Evaluation/README.md).
 
-### 4. Gaia DR3
+#### 4. Gaia DR3
 
 ```sh
 cd gaia
@@ -221,7 +258,7 @@ python fig_geom.py
 
 The 16 flows were trained on Expanse with [gauss_flux/sbatch/run_gaia_flows.sbatch](gauss_flux/sbatch/run_gaia_flows.sbatch). The trained flows and potentials are in [weights/gaia_flows/](weights/README.md) and [weights/gaia_phi/](weights/README.md). From the repository root, run physical checks of a trained potential with `python ESAQuery/test_gaia_phi.py --model weights/gaia_phi/baseline_bs1_w1_lr0.003_st3000_seed0.pt --npz gaia/gaia_6d.npz` after downloading the Gaia data (see the script's docstring). The `--limit` setting targets a sample near the documented 549,189 stars; a fresh archive query can yield a different count.
 
-### 5. Gaia DR4
+#### 5. Gaia DR4
 
 Follow [gaia/DR4_DATA.md](gaia/DR4_DATA.md) (ADQL download, conversion, flow training on Expanse, potential training). Compare with DR3 using `gaia/compare_flows_dr3_dr4.py` and `gaia/compare_phi_dr3_dr4.py`; results are in [gaia/DR4_RESULTS.md](gaia/DR4_RESULTS.md). Trained models: [weights/gaia_flows_dr4/](weights/README.md) and [weights/gaia_phi_dr4/](weights/README.md).
 
@@ -234,57 +271,3 @@ python compare_phi_sweep.py --a phi_sweep --b phi_sweep_e60 --out figures   # ne
 ```
 
 The full sweep ran on Expanse with [gauss_flux/sbatch/run_gaia_phi_sweep.sbatch](gauss_flux/sbatch/run_gaia_phi_sweep.sbatch). Its 72 trained potentials are in [weights/gaia_phi_dr4_sweep/](weights/README.md), and the 60-epoch flows are in `weights/gaia_flows_dr4_e60/`.
-- [PROJECT_PROPOSAL.md](PROJECT_PROPOSAL.md): Project proposal
-- [ESAQuery/](ESAQuery/): Contains code to pull data from the ESA Archive and the instructions for the pulling data from the ESA Database
-- [PINN/](PINN/): Includes our updated model for the potential-recovery at [PINN/scripts/potential_torch.py](PINN/scripts/potential_torch.py). This folder contains the scripts for making the flows as well as for the potential neural network under scripts. The folder notebooks includes the Plummer sphere example code from the original Green & Ting 2023 paper at [PINN/notebooks/plummer_sphere_example.ipynb](PINN/notebooks/plummer_sphere_example.ipynb), as well as several images of the generated plots.
-- [gauss_flux/](gauss_flux/README.md): Gauss-law flux loss (Youssef El Gharably): Plummer toy and Gaia DR3 results.
-- [exterior_positive_reward/](exterior_positive_reward/): Contains the potential script updated to include just the exterior positive reward loss.
-- [gaia/](gaia/): Includes the Gaia pipeline code to retrieve Gaia DR4 data selection and to recover the graviational potential using our model
-- [weights/](weights/): The weights for the Gaia DR4 potential recovery 
-- [Model_Evaluation/](Model_Evaluation/README.md): Scores the team's trained Plummer checkpoints (original loss vs Gauss-flux loss, all seeds) against the analytic Plummer sphere (potential, gradient, density, enclosed mass, circular speed). Results are in [Model_Evaluation/README.md#results](Model_Evaluation/README.md#results). Quick start:
-
-  ```sh
-  cd Model_Evaluation
-  python -m pip install -r requirements.txt
-  python compare_models.py --output results/my_comparison
-  python -m unittest discover -s tests
-  ```
-
-## Instructions for Reproduction
-
-### To reproduce the toy model from Green & Ting 2023 and run our model
-The notebook at [PINN/notebooks/plummer_sphere_example.ipynb](PINN/notebooks/plummer_sphere_example.ipynb) will generate a Plummer sphere model and test our model's ability to recover it. All scripts needed for this notebook are in [PINN/](PINN/). 
-
-### To reproduce the model evaluations
-The model evaluation code is in the folder [Model_Evaluation/](Model_Evaluation/). To recover the model evaulation we presented, you can use the following quick start:  
-  ```sh
-  cd Model_Evaluation
-  python -m pip install -r requirements.txt
-  python compare_models.py --output results/my_comparison
-  python -m unittest discover -s tests
-  ```
-This will reproduce figures [blah blah]
-
-### To reproduce the gravitational potential recovered from Gaia DR4 data.
-The folder [gaia/](gaia/) includes
-
-This will reproduce figures [blah blah]
-
-
-  
-## Results and Discussion
-[image 1 goes here]
-> Fig 1: 
-
-[image 2 goes here]
-> Fig 2: 
-
-[image 3 goes here]
-> Fig 3:
-
-[image 4 goes here]
-> Fig 4:
-
-[image 5 goes here]
-> Fig 5:
-
