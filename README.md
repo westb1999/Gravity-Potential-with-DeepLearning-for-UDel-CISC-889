@@ -234,57 +234,5 @@ python compare_phi_sweep.py --a phi_sweep --b phi_sweep_e60 --out figures   # ne
 ```
 
 The full sweep ran on Expanse with [gauss_flux/sbatch/run_gaia_phi_sweep.sbatch](gauss_flux/sbatch/run_gaia_phi_sweep.sbatch). Its 72 trained potentials are in [weights/gaia_phi_dr4_sweep/](weights/README.md), and the 60-epoch flows are in `weights/gaia_flows_dr4_e60/`.
-- [PROJECT_PROPOSAL.md](PROJECT_PROPOSAL.md): Project proposal
-- [ESAQuery/](ESAQuery/): Contains code to pull data from the ESA Archive and the instructions for the pulling data from the ESA Database
-- [PINN/](PINN/): Includes our updated model for the potential-recovery at [PINN/scripts/potential_torch.py](PINN/scripts/potential_torch.py). This folder contains the scripts for making the flows as well as for the potential neural network under scripts. The folder notebooks includes the Plummer sphere example code from the original Green & Ting 2023 paper at [PINN/notebooks/plummer_sphere_example.ipynb](PINN/notebooks/plummer_sphere_example.ipynb), as well as several images of the generated plots.
-- [gauss_flux/](gauss_flux/README.md): Gauss-law flux loss (Youssef El Gharably): Plummer toy and Gaia DR3 results.
-- [exterior_positive_reward/](exterior_positive_reward/): Contains the potential script updated to include just the exterior positive reward loss.
-- [gaia/](gaia/): Includes the Gaia pipeline code to retrieve Gaia DR4 data selection and to recover the graviational potential using our model
-- [weights/](weights/): The weights for the Gaia DR4 potential recovery 
-- [Model_Evaluation/](Model_Evaluation/README.md): Scores the team's trained Plummer checkpoints (original loss vs Gauss-flux loss, all seeds) against the analytic Plummer sphere (potential, gradient, density, enclosed mass, circular speed). Results are in [Model_Evaluation/README.md#results](Model_Evaluation/README.md#results). Quick start:
 
-  ```sh
-  cd Model_Evaluation
-  python -m pip install -r requirements.txt
-  python compare_models.py --output results/my_comparison
-  python -m unittest discover -s tests
-  ```
-
-## Instructions for Reproduction
-
-### To reproduce the toy model from Green & Ting 2023 and run our model
-The notebook at [PINN/notebooks/plummer_sphere_example.ipynb](PINN/notebooks/plummer_sphere_example.ipynb) will generate a Plummer sphere model and test our model's ability to recover it. All scripts needed for this notebook are in [PINN/](PINN/). 
-
-### To reproduce the model evaluations
-The model evaluation code is in the folder [Model_Evaluation/](Model_Evaluation/). To recover the model evaulation we presented, you can use the following quick start:  
-  ```sh
-  cd Model_Evaluation
-  python -m pip install -r requirements.txt
-  python compare_models.py --output results/my_comparison
-  python -m unittest discover -s tests
-  ```
-This will reproduce figures [blah blah]
-
-### To reproduce the gravitational potential recovered from Gaia DR4 data.
-The folder [gaia/](gaia/) includes
-
-This will reproduce figures [blah blah]
-
-
-  
-## Results and Discussion
-[image 1 goes here]
-> Fig 1: 
-
-[image 2 goes here]
-> Fig 2: 
-
-[image 3 goes here]
-> Fig 3:
-
-[image 4 goes here]
-> Fig 4:
-
-[image 5 goes here]
-> Fig 5:
 
