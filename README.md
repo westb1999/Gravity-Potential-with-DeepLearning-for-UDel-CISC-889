@@ -37,7 +37,7 @@ We study whether physical constraints improve recovery of gravitational potentia
 - *Simulated:* a Plummer sphere ($G = M = a = 1$), sampled from its distribution function ([PINN/scripts/toy_systems.py](PINN/scripts/toy_systems.py)). The analytic potential, density, enclosed mass and circular speed are known, so errors can be measured exactly.
 - *Real:* Gaia DR3 stars within 1 kpc of the Sun that have a radial velocity, RUWE < 1.4 and parallax $S/N > 10$ (549,189 stars). We later added the same selection from Gaia DR4 (791,581 stars), which goes beyond the proposal.
 
-**Governing equation.** The collisionless Boltzmann equation for a stationary system, $\partial f/\partial t = \sum_i (\partial\Phi/\partial q_i \cdot \partial f/\partial p_i - p_i \cdot \partial f/\partial q_i)=0$ ∂f/∂t = Σᵢ (∂Φ/∂qᵢ · ∂f/∂pᵢ − pᵢ · ∂f/∂qᵢ) = 0, together with Poisson's equation, ∇²Φ = 4πGρ ≥ 0.
+**Governing equation.** The collisionless Boltzmann equation for a stationary system, $\frac{\partial f}{\partial t} = \sum_i (\frac{\partial\Phi}{\partial q_i} \cdot \frac{\partial f}{\partial p_i} - p_i \cdot \frac{\partial f}{\partial q_i})=0$, together with Poisson's equation, $\nabla^2 \Phi=4\pi G \rho=0$.
 
 **Baseline.** The baseline is the original Deep Potential loss (Green et al. 2023), trained with the same data, seeds and schedule as our constrained losses. All comparisons are paired by seed.
 
@@ -45,16 +45,17 @@ We study whether physical constraints improve recovery of gravitational potentia
 
 The pipeline has two stages, as in Deep Potential:
 
-1. **Distribution function.** An ensemble of normalizing flows is fit to the stars' 6D phase-space coordinates (position *q*, velocity *p*). The ensemble mean gives smooth gradients ∂f/∂q and ∂f/∂p. Code: [PINN/scripts/flow_torch.py](PINN/scripts/flow_torch.py) (toy) and [gaia/gaia_flows.py](gaia/gaia_flows.py) (Gaia).
-2. **Potential.** A feed-forward network Φ(q) (`PhiNN`, 3 hidden layers × 128 units) is trained so that the flows' distribution is stationary under the collisionless Boltzmann equation. Code: [PINN/scripts/potential_torch.py](PINN/scripts/potential_torch.py), function `get_phi_loss_gradients`.
+1. **Distribution function.** An ensemble of normalizing flows is fit to the stars' 6D phase-space coordinates (position *q*, velocity *p*). The ensemble mean gives smooth gradients $\frac{\partial f}{\partial q}$ and $\frac{\partial f}{\partial \rho}$. Code: [PINN/scripts/flow_torch.py](PINN/scripts/flow_torch.py) (toy) and [gaia/gaia_flows.py](gaia/gaia_flows.py) (Gaia).
+2. **Potential.** A feed-forward network $\Phi(q)$ (`PhiNN`, 3 hidden layers $\times$ 128 units) is trained so that the flows' distribution is stationary under the collisionless Boltzmann equation. Code: [PINN/scripts/potential_torch.py](PINN/scripts/potential_torch.py), function `get_phi_loss_gradients`.
 
 ### Loss function: original and our additions
 
 The **baseline loss in this repository** is the stationarity residual plus a penalty on negative density and a small positive-Laplacian regularizer:
+$$
+L = \langle a \sinh|\frac{\partial f}{\partial t} + \lambda a \sinh(\max(-\nabla^2,0))+a\mu\sinh(\max(\nabla^2 \Phi,0)) \rangle
+$$
 
-  L = ⟨ asinh|∂f/∂t| + λ·asinh(max(−∇²Φ, 0)) + μ·asinh(max(∇²Φ, 0)) ⟩
-
-where ∂f/∂t = Σᵢ (∂Φ/∂qᵢ · ∂f/∂pᵢ − pᵢ · ∂f/∂qᵢ). The PyTorch implementation defaults to μ = 0.01; the Gauss-flux experiment's stationarity loss instead uses μ = 0.
+where $\frac{\partial f}{\partial t} = \sum_i \left(\frac{\partial \Phi}{\partial q_i}\cdot \frac{\partial f}{\partial q_i} -p_i \cdot \frac{\partial f}{\partial q_i} \right)$. The PyTorch implementation defaults to μ = 0.01; the Gauss-flux experiment's stationarity loss instead uses $\mu = 0$.
 
 The proposal suggests three physical constraints. In `get_phi_loss_gradients` all are optional arguments and are **off by default**. The Gaia script [gaia/gaia_phi.py](gaia/gaia_phi.py) has its own switches (`--arm`, `--ext`, `--pin`).
 
