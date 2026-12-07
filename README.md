@@ -25,13 +25,13 @@ We hope to improve on the original model by introducing additional boundary cond
 First, we updated the loss function by introducing more terms. 
 
 ## Repository Structure
-- PINN: Contains
+- PINN: Contains the scripts for making the flows as well as for the potential neural network under scripts. The folder notebooks includes the Plummer sphere example code from the original Green & Ting 2023 paper as well as several images of the generated plots.
 - ESA Query: Contains code to pull data from the ESA Archive and the instructions for the pulling data from the ESA Database
 - Model_Evaluation: Common evaluator that scores any potential model against the analytic Plummer sphere (see [Model_Evaluation/README.md](Model_Evaluation/README.md))
 - PROJECT_PROPOSAL.md: Project proposal
 
 ## Instructions for Reproduction
-The notebook [notebook name goes here] contains the code to [explain what goes here.] This notebook [creates a plummer sphere model to test the updated loss function against the original]
+The notebook at /PINN/notebooks/plummer_sphere_example.ipynb will generate a plummer sphere model and test our model's ability to recover it. 
 
 
 ## Components
